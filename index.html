@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f4f7fb">
+  <meta name="description" content="黄金通道每日入选股票的20个A股交易日表现追踪。">
+  <title>黄金通道 · 20日跟踪</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%2307111f'/%3E%3Cpath d='M12 42c8-1 9-17 18-17s10 15 22 5' fill='none' stroke='%23f7c553' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='30' cy='25' r='4' fill='%23ff5a64'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --panel-2: #f7f9fc;
+      --line: #dce4ee;
+      --text: #152338;
+      --muted: #68788f;
+      --gold: #e2aa31;
+      --gold-soft: rgba(226, 170, 49, .14);
+      --up: #e44f57;
+      --down: #0a9a73;
+      --pending: #78879b;
+      --shadow: 0 12px 34px rgba(43, 62, 87, .08);
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--bg); }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 8% -15%, rgba(240, 190, 78, .16), transparent 31rem),
+        radial-gradient(circle at 92% 10%, rgba(102, 160, 216, .12), transparent 34rem),
+        var(--bg);
+      font-family: Inter, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.5;
+    }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    .shell { width: min(1440px, 100%); margin: 0 auto; padding: 28px clamp(18px, 3vw, 44px) 64px; }
+    header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 26px; }
+    .eyebrow { color: var(--gold); font-size: .82rem; letter-spacing: .18em; font-weight: 800; }
+    h1 { margin: 5px 0 4px; font-size: clamp(1.75rem, 4vw, 3rem); letter-spacing: -.045em; line-height: 1.08; }
+    .subtitle { margin: 0; color: var(--muted); font-size: .95rem; }
+    .freshness { text-align: right; min-width: 170px; }
+    .freshness strong { display: block; font-size: 1rem; }
+    .freshness span { color: var(--muted); font-size: .82rem; }
+    .section-card { border: 1px solid var(--line); border-radius: 18px; background: rgba(255,255,255,.96); box-shadow: var(--shadow); }
+    .section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+    .section-title h2 { margin: 0; font-size: 1.05rem; letter-spacing: -.02em; }
+    .section-title span { color: var(--muted); font-size: .8rem; }
+    .today-panel { margin-bottom: 14px; padding: 16px 18px 18px; }
+    .today-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .today-stock { padding: 13px 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel-2); }
+    .today-stock-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .today-stock strong { display: block; font-size: .95rem; }
+    .today-stock small { display: block; margin-top: 1px; color: var(--muted); font-size: .73rem; }
+    .snapshot { text-align: right; }
+    .snapshot small { margin: 0 0 2px; }
+    .today-stock .snapshot-pct { font-size: 1.02rem; font-weight: 800; white-space: nowrap; }
+    .today-stock-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; color: var(--muted); font-size: .75rem; }
+    .today-stock-foot b { color: var(--text); font-size: .84rem; }
+    .today-stock-foot.tracking { margin-top: 6px; padding-top: 7px; border-top: 1px dashed var(--line); }
+    .today-empty { grid-column: 1 / -1; padding: 22px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; }
+    .summary { display: grid; grid-template-columns: 1.35fr repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+    .metric { min-height: 104px; padding: 17px 18px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,255,255,.92); box-shadow: var(--shadow); }
+    .metric.primary { border-color: rgba(213,151,28,.32); background: linear-gradient(145deg, #fff8e8, #ffffff 72%); }
+    .metric-label { display: block; color: var(--muted); font-size: .8rem; }
+    .metric-value { display: block; margin-top: 6px; font-size: 1.85rem; font-weight: 800; letter-spacing: -.035em; }
+    .metric-note { color: var(--muted); font-size: .76rem; }
+    .toolbar { display: grid; grid-template-columns: minmax(210px, 1fr) auto; gap: 12px; align-items: center; margin: 20px 0 16px; }
+    .search { position: relative; }
+    .search input { width: 100%; height: 46px; color: var(--text); background: rgba(255,255,255,.95); border: 1px solid var(--line); border-radius: 13px; padding: 0 16px 0 42px; outline: none; box-shadow: 0 5px 18px rgba(43,62,87,.04); }
+    .search input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
+    .search svg { position: absolute; left: 15px; top: 14px; width: 18px; color: var(--muted); }
+    .filters { display: flex; gap: 7px; background: rgba(255,255,255,.95); padding: 5px; border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 5px 18px rgba(43,62,87,.04); }
+    .filter { cursor: pointer; border: 0; background: transparent; padding: 7px 13px; border-radius: 9px; color: var(--muted); font-size: .86rem; font-weight: 700; }
+    .filter.active { color: #1a1608; background: var(--gold); }
+    .cohorts { display: grid; gap: 14px; }
+    .cohort { border: 1px solid var(--line); border-radius: 18px; background: rgba(255,255,255,.96); overflow: hidden; box-shadow: var(--shadow); }
+    .cohort-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 15px 18px; background: linear-gradient(90deg, rgba(232,178,60,.10), transparent 46%); border-bottom: 1px solid var(--line); }
+    .cohort-date { font-size: 1rem; font-weight: 800; }
+    .cohort-meta { color: var(--muted); font-size: .8rem; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 840px; }
+    th { text-align: right; color: var(--muted); font-size: .73rem; letter-spacing: .03em; font-weight: 700; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    th:first-child, td:first-child { text-align: left; padding-left: 18px; }
+    td { text-align: right; padding: 13px 14px; border-bottom: 1px solid rgba(220,228,238,.82); font-variant-numeric: tabular-nums; }
+    tr:last-child td { border-bottom: 0; }
+    tbody tr { cursor: pointer; transition: background .18s ease; }
+    tbody tr:hover, tbody tr:focus-within { background: #f8fafc; }
+    .stock { display: flex; align-items: center; gap: 11px; }
+    .ticker-mark { width: 9px; height: 34px; border-radius: 8px; background: var(--gold); flex: none; }
+    .stock strong { display: block; font-size: .94rem; }
+    .stock small { display: block; color: var(--muted); font-size: .75rem; }
+    .pct { font-weight: 800; }
+    .up { color: var(--up); }
+    .down { color: var(--down); }
+    .flat, .pending { color: var(--pending); }
+    .progress-cell { min-width: 120px; }
+    .progress-text { font-size: .8rem; color: var(--muted); margin-bottom: 5px; }
+    .bar { height: 5px; border-radius: 9px; background: #e7edf4; overflow: hidden; }
+    .bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #c99324, var(--gold)); }
+    .status { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .76rem; white-space: nowrap; }
+    .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .detail-row { cursor: default; background: #f8fafc; }
+    .detail-row td { padding: 0; text-align: left; }
+    .detail { display: none; padding: 14px 18px 18px; }
+    .detail.open { display: block; }
+    .history { display: flex; gap: 8px; flex-wrap: wrap; }
+    .history-item { min-width: 112px; padding: 9px 11px; border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; }
+    .history-item span { display: block; color: var(--muted); font-size: .72rem; }
+    .history-item strong { display: block; margin-top: 2px; font-size: .88rem; }
+    .empty { display: none; padding: 44px 20px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 16px; }
+    .notice { margin-top: 18px; color: var(--muted); font-size: .78rem; }
+    .notice strong { color: #40516a; }
+    @media (max-width: 850px) {
+      .summary { grid-template-columns: repeat(2, 1fr); }
+      .toolbar { grid-template-columns: 1fr; }
+      .filters { width: max-content; }
+    }
+    @media (max-width: 560px) {
+      .shell { padding: 20px 14px 44px; }
+      header { display: block; }
+      .freshness { text-align: left; margin-top: 12px; }
+      .summary { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .metric { min-height: 92px; padding: 14px; }
+      .metric-value { font-size: 1.52rem; }
+      .filter { padding-inline: 11px; }
+      th:first-child, td:first-child { padding-left: 14px; }
+    }
+    @media (max-width: 850px) {
+      .today-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .today-panel { padding: 12px; }
+      .today-grid { gap: 8px; }
+      .today-stock { padding: 10px; }
+    }
+    @media (max-width: 359px) {
+      .today-grid { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <div class="eyebrow">GOLDEN CHANNEL</div>
+        <h1>黄金通道 · 20日跟踪</h1>
+        <p class="subtitle">按“入选日期＋证券代码”独立观察，每个批次跟踪其后 20 个 A 股交易日。</p>
+      </div>
+      <div class="freshness">
+        <strong id="updatedAt">—</strong>
+        <span>盘后行情检查截至</span>
+      </div>
+    </header>
+
+    <section class="today-panel section-card" aria-labelledby="todayTitle">
+      <div class="section-title">
+        <h2 id="todayTitle">今日四只</h2>
+        <span id="todayDate">—</span>
+      </div>
+      <div id="todayStocks" class="today-grid"></div>
+    </section>
+
+    <section class="summary" aria-label="跟踪概览">
+      <article class="metric primary"><span class="metric-label">跟踪中批次</span><strong class="metric-value" id="activeCount">—</strong><span class="metric-note">同股不同日期分开计算</span></article>
+      <article class="metric"><span class="metric-label">入选日期</span><strong class="metric-value" id="dateCount">—</strong><span class="metric-note">每日原始名单保留</span></article>
+      <article class="metric"><span class="metric-label">已完成</span><strong class="metric-value" id="completedCount">—</strong><span class="metric-note">固定归档 D20</span></article>
+      <article class="metric"><span class="metric-label">待更新</span><strong class="metric-value" id="pendingCount">—</strong><span class="metric-note">缺价时不沿用旧价</span></article>
+    </section>
+
+    <section class="toolbar" aria-label="筛选工具">
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+        <input id="searchInput" type="search" placeholder="搜索股票名称或代码" aria-label="搜索股票名称或代码">
+      </label>
+      <div class="filters" role="group" aria-label="状态筛选">
+        <button class="filter active" data-filter="all">全部</button>
+        <button class="filter" data-filter="active">跟踪中</button>
+        <button class="filter" data-filter="completed">已完成</button>
+        <button class="filter" data-filter="pending">待更新</button>
+      </div>
+    </section>
+
+    <section id="cohorts" class="cohorts" aria-live="polite"></section>
+    <div id="empty" class="empty">没有符合当前筛选条件的记录。</div>
+    <p class="notice"><strong>口径：</strong>D0 为截图入选日，D1–D20 为其后交易日；涨跌幅按同一行情源的后复权收盘价计算。只观察信号表现，不代表实际可成交收益或投资建议。</p>
+  </main>
+
+  <script>
+window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ","name":"深圳华强","screenshot_close":"29.34","screenshot_daily_pct":"10.01","signal_date":"2026-12-07","screenshot":"用户上传截图 · 2026-12-07","status":"tracking","observations":[],"quality_flags":[]},{"symbol":"002086.SZ","name":"东方海洋","screenshot_close":"5.31","screenshot_daily_pct":"8.15","signal_date":"2026-12-07","screenshot":"用户上传截图 · 2026-12-07","status":"tracking","observations":[],"quality_flags":[]},{"symbol":"601825.SH","name":"沪农商行","screenshot_close":"9.81","screenshot_daily_pct":"0.00","signal_date":"2026-12-07","screenshot":"用户上传截图 · 2026-12-07","status":"tracking","observations":[],"quality_flags":[]},{"symbol":"603199.SH","name":"九华旅游","screenshot_close":"35.21","screenshot_daily_pct":"3.65","signal_date":"2026-12-07","screenshot":"用户上传截图 · 2026-12-07","status":"tracking","observations":[],"quality_flags":[]}],"last_refresh":"2026-12-07"};
+</script>
+  <script>
+    (() => {
+      const state = window.GOLDEN_CHANNEL_DATA || { signals: [], last_refresh: null };
+      const signals = Array.isArray(state.signals) ? state.signals : [];
+      let currentFilter = "all";
+      let query = "";
+
+      const checkpoint = (row, day) => (row.observations || []).find(item => item.session === day)?.return_pct ?? null;
+      const latest = row => [...(row.observations || [])].reverse().find(item => item.return_pct !== null) || null;
+      const isPending = row => row.status === "base_price_missing" || row.status === "base_price_mismatch" || ((row.observations || []).at(-1)?.return_pct == null && (row.observations || []).length > 0);
+      const pctClass = value => value == null ? "pending" : Number(value) > 0 ? "up" : Number(value) < 0 ? "down" : "flat";
+      const pctText = value => value == null ? "—" : `${Number(value) > 0 ? "+" : ""}${Number(value).toFixed(2)}%`;
+      const statusText = row => row.status === "completed" ? "已完成" : row.status === "base_price_mismatch" ? "基准价待核" : isPending(row) ? "行情待更新" : "跟踪中";
+      const escapeHtml = value => String(value).replace(/[&<>'"]/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[char]));
+
+      function renderToday() {
+        const latestDate = signals.map(row => row.signal_date).sort().at(-1) || null;
+        const rows = latestDate ? signals.filter(row => row.signal_date === latestDate) : [];
+        document.querySelector("#todayTitle").textContent = rows.length === 4 ? "今日四只" : latestDate ? `最新一期（${rows.length}只）` : "今日四只";
+        document.querySelector("#todayDate").textContent = latestDate || "暂无记录";
+        document.querySelector("#todayStocks").innerHTML = rows.length ? rows.map(row => {
+          const tracked = latest(row);
+          return `<article class="today-stock">
+            <div class="today-stock-head">
+              <div><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.symbol)}</small></div>
+              <div class="snapshot"><small>入选日涨跌</small><span class="snapshot-pct ${pctClass(row.screenshot_daily_pct)}">${pctText(row.screenshot_daily_pct)}</span></div>
+            </div>
+            <div class="today-stock-foot"><span>D0 截图收盘价</span><b>¥${escapeHtml(row.screenshot_close)}</b></div>
+            <div class="today-stock-foot tracking"><span>${tracked ? `D${tracked.session} 最新跟踪` : "后续表现"}</span><b class="${pctClass(tracked?.return_pct)}">${tracked ? pctText(tracked.return_pct) : statusText(row)}</b></div>
+          </article>`;
+        }).join("") : '<div class="today-empty">等待当天截图</div>';
+      }
+
+      function updateSummary() {
+        const active = signals.filter(row => row.status !== "completed").length;
+        const completed = signals.length - active;
+        const pending = signals.filter(isPending).length;
+        const dates = new Set(signals.map(row => row.signal_date)).size;
+        document.querySelector("#activeCount").textContent = active;
+        document.querySelector("#completedCount").textContent = completed;
+        document.querySelector("#pendingCount").textContent = pending;
+        document.querySelector("#dateCount").textContent = dates;
+        document.querySelector("#updatedAt").textContent = state.last_refresh || "尚未取得行情";
+      }
+
+      function matches(row) {
+        const textMatch = `${row.name} ${row.symbol}`.toLowerCase().includes(query);
+        if (!textMatch) return false;
+        if (currentFilter === "completed") return row.status === "completed";
+        if (currentFilter === "active") return row.status !== "completed";
+        if (currentFilter === "pending") return isPending(row);
+        return true;
+      }
+
+      function detailHtml(row) {
+        const observations = row.observations || [];
+        if (!observations.length) return '<div class="history-item"><span>后续行情</span><strong class="pending">尚未开始</strong></div>';
+        return observations.map(item => `<div class="history-item"><span>D${item.session} · ${escapeHtml(item.date)}</span><strong class="${pctClass(item.return_pct)}">${pctText(item.return_pct)}</strong></div>`).join("");
+      }
+
+      function rowHtml(row, index) {
+        const latestRow = latest(row);
+        const progress = (row.observations || []).length;
+        const cells = [1,5,10,20].map(day => `<td class="pct ${pctClass(checkpoint(row, day))}">${pctText(checkpoint(row, day))}</td>`).join("");
+        return `<tr class="signal-row" tabindex="0" role="button" aria-expanded="false" data-detail="detail-${index}">
+          <td><div class="stock"><span class="ticker-mark"></span><div><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.symbol)} · D0 ¥${escapeHtml(row.screenshot_close)}</small></div></div></td>
+          <td class="progress-cell"><div class="progress-text">${progress}/20</div><div class="bar"><span style="width:${Math.min(progress/20*100,100)}%"></span></div></td>
+          <td>${latestRow ? escapeHtml(latestRow.date) : "—"}</td>
+          <td class="pct ${pctClass(latestRow?.return_pct)}">${pctText(latestRow?.return_pct)}</td>
+          ${cells}<td><span class="status">${statusText(row)}</span></td>
+        </tr><tr class="detail-row"><td colspan="9"><div class="detail" id="detail-${index}"><div class="history">${detailHtml(row)}</div></div></td></tr>`;
+      }
+
+      function render() {
+        const filtered = signals.filter(matches);
+        const grouped = filtered.reduce((result, row) => {
+          (result[row.signal_date] ||= []).push(row);
+          return result;
+        }, {});
+        const dates = Object.keys(grouped).sort().reverse();
+        const root = document.querySelector("#cohorts");
+        root.innerHTML = dates.map(date => {
+          const rows = grouped[date];
+          const valid = rows.map(latest).filter(Boolean);
+          return `<article class="cohort"><div class="cohort-head"><div><div class="cohort-date">${escapeHtml(date)}</div><div class="cohort-meta">${rows.length} 只 · 独立批次</div></div><div class="cohort-meta">${valid.length ? `最近有效行情 ${valid.map(item=>item.date).sort().at(-1)}` : "等待后续行情"}</div></div>
+            <div class="table-wrap"><table><thead><tr><th>股票 / D0</th><th>进度</th><th>最新行情日</th><th>最新</th><th>D1</th><th>D5</th><th>D10</th><th>D20</th><th>状态</th></tr></thead><tbody>${rows.map((row, i) => rowHtml(row, `${date}-${i}`)).join("")}</tbody></table></div></article>`;
+        }).join("");
+        document.querySelector("#empty").style.display = filtered.length ? "none" : "block";
+        root.querySelectorAll(".signal-row").forEach(row => {
+          const toggle = () => {
+            const detail = document.getElementById(row.dataset.detail);
+            const open = !detail.classList.contains("open");
+            detail.classList.toggle("open", open);
+            row.setAttribute("aria-expanded", String(open));
+          };
+          row.addEventListener("click", toggle);
+          row.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggle(); } });
+        });
+      }
+
+      document.querySelector("#searchInput").addEventListener("input", event => { query = event.target.value.trim().toLowerCase(); render(); });
+      document.querySelectorAll(".filter").forEach(button => button.addEventListener("click", () => {
+        document.querySelectorAll(".filter").forEach(item => item.classList.toggle("active", item === button));
+        currentFilter = button.dataset.filter;
+        render();
+      }));
+      renderToday();
+      updateSummary();
+      render();
+    })();
+  </script>
+</body>
+</html>
