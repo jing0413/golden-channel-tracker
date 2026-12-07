@@ -63,6 +63,34 @@
     .today-stock-foot b { color: var(--text); font-size: .84rem; }
     .today-stock-foot.tracking { margin-top: 6px; padding-top: 7px; border-top: 1px dashed var(--line); }
     .today-empty { grid-column: 1 / -1; padding: 22px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; }
+    .recorder { margin-bottom: 18px; }
+    .recorder > summary { padding: 15px 18px; font-weight: 750; cursor: pointer; }
+    .recorder[open] > summary { border-bottom: 1px solid var(--line); }
+    .recorder-body { padding: 16px 18px; }
+    .recorder-note { margin: 0 0 14px; color: var(--muted); font-size: .88rem; }
+    .recorder label { display: grid; gap: 4px; font-size: .88rem; font-weight: 650; min-width: 0; }
+    .recorder input { width: 100%; min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font-weight: 400; }
+    .recorder-fields { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: 12px; }
+    .recorder-preview { margin: 14px 0; }
+    .recorder-preview img { display: block; max-width: 100%; max-height: 550px; border-radius: 8px; border: 1px solid var(--line); }
+    .recorder-preview a { display: inline-block; margin-top: 6px; color: #32577b; }
+    .recorder-stocks { margin: 14px 0; }
+    .recorder-stocks > summary { cursor: pointer; font-weight: 650; }
+    .recorder-stocks p { margin: 8px 0; }
+    .recorder-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 8px; align-items: end; margin: 8px 0; }
+    .recorder-button { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); cursor: pointer; }
+    .recorder-button.primary { background: var(--gold); border-color: transparent; color: #281e08; font-weight: 750; }
+    .recorder-button:disabled { opacity: .55; cursor: default; }
+    .recorder-status { color: #236651; margin: 8px 0 0; font-size: .88rem; }
+    .recorder-status[data-error="true"] { color: #a51d36; }
+    .recorder-history { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 8px 0 0; }
+    .recorder-archive { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
+    .recorder-archive h3 { margin: 0; font-size: .95rem; }
+    @media (max-width: 600px) {
+      .recorder-fields, .recorder-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .recorder-fields > label { grid-column: 1 / -1; }
+      .recorder-row { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+    }
     .summary { display: grid; grid-template-columns: 1.35fr repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
     .metric { min-height: 104px; padding: 17px 18px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,255,255,.92); box-shadow: var(--shadow); }
     .metric.primary { border-color: rgba(213,151,28,.32); background: linear-gradient(145deg, #fff8e8, #ffffff 72%); }
@@ -166,6 +194,36 @@
       <div id="todayStocks" class="today-grid"></div>
     </section>
 
+    <details class="recorder section-card" id="screenshotRecorder">
+      <summary>录入今日截图</summary>
+      <div class="recorder-body">
+        <p class="recorder-note">截图和录入数据保存在当前浏览器。转发网页链接时，仅会展示公开版本。</p>
+        <form id="screenshotForm">
+          <div class="recorder-fields">
+            <label>记录日期（北京时间）<input type="date" id="screenshotDate" required></label>
+            <label>个股截图（PNG、JPEG、WebP 或 GIF，最大 15 MB）<input type="file" id="screenshotFile" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+          </div>
+          <div class="recorder-preview" id="screenshotPreview" hidden>
+            <img id="screenshotImage" alt="所选个股截图">
+            <a id="screenshotDownload" download>下载原图</a>
+          </div>
+          <details class="recorder-stocks" id="screenshotStocks">
+            <summary>录入个股及收盘数据（可选）</summary>
+            <p class="recorder-note">按截图手动录入。保存后，个股会加入本浏览器的 20 日跟踪表。</p>
+            <div id="screenshotRows"></div>
+            <button class="recorder-button" id="screenshotAddRow" type="button">添加个股</button>
+          </details>
+          <button class="recorder-button primary" id="screenshotSave" type="submit" disabled>保存记录</button>
+          <p class="recorder-status" id="screenshotStatus" role="status" aria-live="polite"></p>
+        </form>
+        <section class="recorder-archive" aria-labelledby="screenshotHistoryLabel">
+          <h3 id="screenshotHistoryLabel">本浏览器的截图记录</h3>
+          <p class="recorder-note" id="screenshotEmpty">暂无保存的截图。</p>
+          <ul class="recorder-history" id="screenshotHistory"></ul>
+        </section>
+      </div>
+    </details>
+
     <section class="summary" aria-label="跟踪概览">
       <article class="metric primary"><span class="metric-label">跟踪中批次</span><strong class="metric-value" id="activeCount">—</strong><span class="metric-note">同股不同日期分开计算</span></article>
       <article class="metric"><span class="metric-label">入选日期</span><strong class="metric-value" id="dateCount">—</strong><span class="metric-note">每日原始名单保留</span></article>
@@ -197,7 +255,8 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
   <script>
     (() => {
       const state = window.GOLDEN_CHANNEL_DATA || { signals: [], last_refresh: null };
-      const signals = Array.isArray(state.signals) ? state.signals : [];
+      const publishedSignals = Array.isArray(state.signals) ? state.signals : [];
+      let signals = publishedSignals;
       let currentFilter = "all";
       let query = "";
 
@@ -294,6 +353,280 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
         });
       }
 
+      function initializeRecorder() {
+        const form = document.querySelector("#screenshotForm");
+        const dateInput = document.querySelector("#screenshotDate");
+        const fileInput = document.querySelector("#screenshotFile");
+        const preview = document.querySelector("#screenshotPreview");
+        const image = document.querySelector("#screenshotImage");
+        const download = document.querySelector("#screenshotDownload");
+        const rows = document.querySelector("#screenshotRows");
+        const save = document.querySelector("#screenshotSave");
+        const status = document.querySelector("#screenshotStatus");
+        const history = document.querySelector("#screenshotHistory");
+        const stocks = document.querySelector("#screenshotStocks");
+        const formatDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" });
+        const fields = [
+          { label: "股票名称", key: "name", maxLength: 30 },
+          { label: "证券代码", key: "symbol", maxLength: 9 },
+          { label: "收盘价（元）", key: "screenshot_close", inputMode: "decimal", maxLength: 14 },
+          { label: "涨跌幅（%）", key: "screenshot_daily_pct", inputMode: "decimal", maxLength: 14 },
+        ];
+        const imageTypes = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
+        let database;
+        let records = [];
+        let savedImage = null;
+        let selectedImage = null;
+        let previewUrl = null;
+        let selectionVersion = 0;
+        let busy = false;
+
+        function message(text, error = false) {
+          status.textContent = text;
+          status.dataset.error = String(error);
+        }
+
+        function showImage(file) {
+          if (previewUrl) URL.revokeObjectURL(previewUrl);
+          previewUrl = file ? URL.createObjectURL(file) : null;
+          preview.hidden = !file;
+          if (file) {
+            image.src = previewUrl;
+            download.href = previewUrl;
+            download.download = file.name || "个股截图";
+          } else {
+            image.removeAttribute("src");
+            download.removeAttribute("href");
+          }
+        }
+
+        function read(store, key) {
+          return new Promise((resolve, reject) => {
+            const source = database.transaction(store, "readonly").objectStore(store);
+            const request = key ? source.get(key) : source.getAll();
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        }
+
+        function write(record, file) {
+          return new Promise((resolve, reject) => {
+            const transaction = database.transaction(["records", "images"], "readwrite");
+            transaction.oncomplete = resolve;
+            transaction.onabort = () => reject(transaction.error);
+            transaction.objectStore("records").put(record);
+            if (file) transaction.objectStore("images").put(file, record.date);
+          });
+        }
+
+        function addRow(data = {}) {
+          const row = document.createElement("div");
+          row.className = "recorder-row";
+          for (const field of fields) {
+            const label = document.createElement("label");
+            const input = document.createElement("input");
+            label.textContent = field.label;
+            input.name = field.key;
+            input.maxLength = field.maxLength;
+            input.value = data[field.key] || "";
+            if (field.inputMode) input.inputMode = field.inputMode;
+            label.append(input);
+            row.append(label);
+          }
+          const remove = document.createElement("button");
+          remove.className = "recorder-button";
+          remove.type = "button";
+          remove.textContent = "移除";
+          remove.setAttribute("aria-label", "移除此只个股");
+          remove.addEventListener("click", () => row.remove());
+          row.append(remove);
+          rows.append(row);
+          return row;
+        }
+
+        function readRows(date) {
+          const prior = new Map(signals.filter(row => row.signal_date === date).map(row => [row.symbol, row]));
+          const entries = [...rows.children].map(row => Object.fromEntries(
+            [...row.querySelectorAll("input")].map(input => [input.name, input.value.trim().normalize("NFKC")])
+          )).filter(row => Object.values(row).some(Boolean));
+          const symbols = new Set();
+          return entries.map((entry, index) => {
+            const [, code, exchange] = entry.symbol.toUpperCase().match(/^(\d{6})(?:\.(SH|SZ|BJ))?$/) || [];
+            const market = exchange || (code?.startsWith("6") ? "SH" : /^(0|3)/.test(code) ? "SZ" : /^(4|8|92)/.test(code) ? "BJ" : "");
+            const price = entry.screenshot_close;
+            const change = entry.screenshot_daily_pct.replace(/%$/, "").trim();
+            if (!entry.name || !code || !market || !/^\d+(?:\.\d{1,3})?$/.test(price) || Number(price) <= 0 || !/^[+-]?\d+(?:\.\d{1,2})?$/.test(change) || Number(change) < -100) {
+              throw new Error(`请核对第 ${index + 1} 只股票的名称、六位代码、收盘价和涨跌幅。`);
+            }
+            const symbol = `${code}.${market}`;
+            if (symbols.has(symbol)) throw new Error(`证券代码 ${symbol} 重复，请检查录入。`);
+            symbols.add(symbol);
+            const old = prior.get(symbol);
+            const sameBase = old && Number(old.screenshot_close) === Number(price);
+            return {
+              symbol,
+              name: entry.name,
+              signal_date: date,
+              screenshot_close: Number(price).toFixed(price.split(".")[1]?.length === 3 ? 3 : 2),
+              screenshot_daily_pct: Number(change).toFixed(2),
+              status: sameBase ? old.status : "tracking",
+              observations: sameBase ? old.observations : [],
+              quality_flags: sameBase ? old.quality_flags : [],
+            };
+          });
+        }
+
+        function refreshView() {
+          const localDates = new Set(records.filter(record => record.rows.length).map(record => record.date));
+          signals = publishedSignals.filter(row => !localDates.has(row.signal_date)).concat(records.flatMap(record => record.rows));
+          renderToday();
+          updateSummary();
+          render();
+          history.replaceChildren();
+          document.querySelector("#screenshotEmpty").hidden = records.length > 0;
+          for (const record of [...records].sort((a, b) => b.date.localeCompare(a.date))) {
+            const item = document.createElement("li");
+            const button = document.createElement("button");
+            button.className = "recorder-button";
+            button.type = "button";
+            button.textContent = record.rows.length ? `${record.date} · ${record.rows.length} 只` : record.date;
+            button.addEventListener("click", () => {
+              if (busy) return;
+              dateInput.value = record.date;
+              selectDate();
+            });
+            item.append(button);
+            history.append(item);
+          }
+        }
+
+        async function selectDate() {
+          const version = ++selectionVersion;
+          const date = dateInput.value;
+          save.disabled = fileInput.disabled = true;
+          selectedImage = null;
+          savedImage = null;
+          fileInput.value = "";
+          showImage(null);
+          message("");
+          rows.replaceChildren();
+          const currentRows = signals.filter(row => row.signal_date === date);
+          currentRows.forEach(addRow);
+          if (!currentRows.length) addRow();
+          if (!dateInput.checkValidity()) return;
+          try {
+            const file = await read("images", date);
+            if (version !== selectionVersion) return;
+            savedImage = file;
+            showImage(file);
+            save.disabled = fileInput.disabled = false;
+          } catch {
+            message("无法读取截图记录，请刷新网页后重试。", true);
+          }
+        }
+
+        dateInput.max = formatDate.format(new Date());
+        dateInput.min = publishedSignals.map(row => row.signal_date).sort()[0] || "";
+        dateInput.value = dateInput.max;
+        document.querySelector("#screenshotRecorder").addEventListener("toggle", () => {
+          dateInput.max = formatDate.format(new Date());
+        });
+        document.querySelector("#screenshotAddRow").addEventListener("click", () => addRow().querySelector("input").focus());
+        dateInput.addEventListener("change", selectDate);
+        fileInput.addEventListener("change", async () => {
+          const version = ++selectionVersion;
+          const file = fileInput.files[0];
+          selectedImage = null;
+          save.disabled = true;
+          message("");
+          let url;
+          try {
+            if (file) {
+              if (!imageTypes.has(file.type) || file.size > 15 * 1024 * 1024) {
+                throw new Error("请选择不超过 15 MB 的 PNG、JPEG、WebP 或 GIF 图片。");
+              }
+              url = URL.createObjectURL(file);
+              const probe = new Image();
+              probe.src = url;
+              await probe.decode().catch(() => { throw new Error("图片无法读取，请重新选择截图。"); });
+            }
+            if (version !== selectionVersion) return;
+            selectedImage = file || null;
+            showImage(selectedImage || savedImage);
+          } catch (error) {
+            if (version !== selectionVersion) return;
+            fileInput.value = "";
+            showImage(savedImage);
+            message(error.message, true);
+          } finally {
+            if (url) URL.revokeObjectURL(url);
+            if (version === selectionVersion) save.disabled = !database;
+          }
+        });
+
+        form.addEventListener("submit", async event => {
+          event.preventDefault();
+          if (!database || busy || save.disabled) return;
+          if (!selectedImage && !savedImage) {
+            message("请先选择需要保存的个股截图。", true);
+            fileInput.focus();
+            return;
+          }
+          const date = dateInput.value;
+          let entries;
+          try {
+            entries = readRows(date);
+          } catch (error) {
+            stocks.open = true;
+            message(error.message, true);
+            return;
+          }
+          const record = { date, rows: entries };
+          const file = selectedImage;
+          busy = true;
+          save.disabled = dateInput.disabled = fileInput.disabled = true;
+          try {
+            await write(record, file);
+            records = records.filter(item => item.date !== date).concat(record);
+            savedImage = file || savedImage;
+            selectedImage = null;
+            fileInput.value = "";
+            showImage(savedImage);
+            refreshView();
+            message(`已保存 ${date} 的截图记录。`);
+          } catch (error) {
+            message(error?.name === "QuotaExceededError" ? "浏览器存储空间不足，截图未保存。" : "暂时无法保存记录，请重试。", true);
+          } finally {
+            busy = false;
+            save.disabled = dateInput.disabled = fileInput.disabled = false;
+          }
+        });
+
+        fileInput.disabled = dateInput.disabled = true;
+        try {
+          const request = indexedDB.open("golden-channel-tracker-screenshots", 1);
+          request.onupgradeneeded = () => {
+            request.result.createObjectStore("records", { keyPath: "date" });
+            request.result.createObjectStore("images");
+          };
+          request.onblocked = () => message("关闭此网页的其他标签页，然后刷新重试。", true);
+          request.onerror = () => message("当前浏览器无法启用本地截图记录。", true);
+          request.onsuccess = async () => {
+            database = request.result;
+            try {
+              records = await read("records");
+              refreshView();
+              dateInput.disabled = fileInput.disabled = false;
+              await selectDate();
+            } catch {
+              message("无法打开截图记录，请刷新网页后重试。", true);
+            }
+          };
+        } catch {
+          message("当前浏览器无法启用本地截图记录。", true);
+        }
+      }
+
       document.querySelector("#searchInput").addEventListener("input", event => { query = event.target.value.trim().toLowerCase(); render(); });
       document.querySelectorAll(".filter").forEach(button => button.addEventListener("click", () => {
         document.querySelectorAll(".filter").forEach(item => item.classList.toggle("active", item === button));
@@ -303,6 +636,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
       renderToday();
       updateSummary();
       render();
+      initializeRecorder();
     })();
   </script>
 </body>
