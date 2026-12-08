@@ -86,6 +86,10 @@
     .recorder-history { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 8px 0 0; }
     .recorder-archive { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
     .recorder-archive h3 { margin: 0; font-size: .95rem; }
+    .recorder-public { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
+    .recorder-public summary { cursor: pointer; font-weight: 650; }
+    .recorder-public textarea { display: block; width: 100%; margin: 8px 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+    .recorder-public a { color: #32577b; }
     @media (max-width: 600px) {
       .recorder-fields, .recorder-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .recorder-fields > label { grid-column: 1 / -1; }
@@ -182,7 +186,7 @@
       </div>
       <div class="freshness">
         <strong id="updatedAt">—</strong>
-        <span>盘后行情检查截至</span>
+        <span>最新入选日期</span>
       </div>
     </header>
 
@@ -197,7 +201,7 @@
     <details class="recorder section-card" id="screenshotRecorder">
       <summary>录入今日截图</summary>
       <div class="recorder-body">
-        <p class="recorder-note">截图和录入数据保存在当前浏览器。转发网页链接时，仅会展示公开版本。</p>
+        <p class="recorder-note">选截图后自动识别个股，核对再保存。截图保存在当前浏览器。</p>
         <form id="screenshotForm">
           <div class="recorder-fields">
             <label>记录日期（北京时间）<input type="date" id="screenshotDate" required></label>
@@ -206,16 +210,29 @@
           <div class="recorder-preview" id="screenshotPreview" hidden>
             <img id="screenshotImage" alt="所选个股截图">
             <a id="screenshotDownload" download>下载原图</a>
+            <button class="recorder-button" id="screenshotRecognize" type="button">重新识别个股</button>
           </div>
           <details class="recorder-stocks" id="screenshotStocks">
-            <summary>录入个股及收盘数据（可选）</summary>
-            <p class="recorder-note">按截图手动录入。保存后，个股会加入本浏览器的 20 日跟踪表。</p>
+            <summary>核对个股及收盘数据</summary>
+            <p class="recorder-note">请对照原图核对日期、个股和涨跌幅。没有显示的证券代码可稍后补录。</p>
             <div id="screenshotRows"></div>
             <button class="recorder-button" id="screenshotAddRow" type="button">添加个股</button>
           </details>
-          <button class="recorder-button primary" id="screenshotSave" type="submit" disabled>保存记录</button>
+          <button class="recorder-button primary" id="screenshotSave" type="submit" disabled>保存到本浏览器</button>
           <p class="recorder-status" id="screenshotStatus" role="status" aria-live="polite"></p>
         </form>
+        <details class="recorder-public" id="publicRecorder" hidden>
+          <summary>发布到公开网页</summary>
+          <p class="recorder-note">仅发布所选日期的个股及收盘数据。截图留在当前浏览器。仓库管理者提交后，转发链接上的内容会更新。</p>
+          <button class="recorder-button" id="preparePublicRecord" type="button">生成发布内容</button>
+          <div id="publicRecordPayload" hidden>
+            <label>发布文件内容<textarea id="publicRecordText" rows="5" readonly></textarea></label>
+            <button class="recorder-button" id="copyPublicRecord" type="button">复制发布内容</button>
+            <a href="https://github.com/jing0413/golden-channel-tracker/edit/main/public-signals.json" target="_blank" rel="noopener">打开 GitHub 编辑页</a>
+            <p class="recorder-note">在编辑页全选并粘贴内容，然后点 Commit changes。</p>
+          </div>
+          <p class="recorder-status" id="publicRecordStatus" role="status"></p>
+        </details>
         <section class="recorder-archive" aria-labelledby="screenshotHistoryLabel">
           <h3 id="screenshotHistoryLabel">本浏览器的截图记录</h3>
           <p class="recorder-note" id="screenshotEmpty">暂无保存的截图。</p>
@@ -255,7 +272,8 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
   <script>
     (() => {
       const state = window.GOLDEN_CHANNEL_DATA || { signals: [], last_refresh: null };
-      const publishedSignals = Array.isArray(state.signals) ? state.signals : [];
+      const seedSignals = Array.isArray(state.signals) ? state.signals : [];
+      let publishedSignals = seedSignals;
       let signals = publishedSignals;
       let currentFilter = "all";
       let query = "";
@@ -277,7 +295,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
           const tracked = latest(row);
           return `<article class="today-stock">
             <div class="today-stock-head">
-              <div><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.symbol)}</small></div>
+              <div><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.symbol || "代码待补")}</small></div>
               <div class="snapshot"><small>入选日涨跌</small><span class="snapshot-pct ${pctClass(row.screenshot_daily_pct)}">${pctText(row.screenshot_daily_pct)}</span></div>
             </div>
             <div class="today-stock-foot"><span>D0 截图收盘价</span><b>¥${escapeHtml(row.screenshot_close)}</b></div>
@@ -290,12 +308,12 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
         const active = signals.filter(row => row.status !== "completed").length;
         const completed = signals.length - active;
         const pending = signals.filter(isPending).length;
-        const dates = new Set(signals.map(row => row.signal_date)).size;
+        const dates = new Set(signals.map(row => row.signal_date));
         document.querySelector("#activeCount").textContent = active;
         document.querySelector("#completedCount").textContent = completed;
         document.querySelector("#pendingCount").textContent = pending;
-        document.querySelector("#dateCount").textContent = dates;
-        document.querySelector("#updatedAt").textContent = state.last_refresh || "尚未取得行情";
+        document.querySelector("#dateCount").textContent = dates.size;
+        document.querySelector("#updatedAt").textContent = [...dates].sort().at(-1) || "暂无记录";
       }
 
       function matches(row) {
@@ -318,7 +336,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
         const progress = (row.observations || []).length;
         const cells = [1,5,10,20].map(day => `<td class="pct ${pctClass(checkpoint(row, day))}">${pctText(checkpoint(row, day))}</td>`).join("");
         return `<tr class="signal-row" tabindex="0" role="button" aria-expanded="false" data-detail="detail-${index}">
-          <td><div class="stock"><span class="ticker-mark"></span><div><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.symbol)} · D0 ¥${escapeHtml(row.screenshot_close)}</small></div></div></td>
+          <td><div class="stock"><span class="ticker-mark"></span><div><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.symbol || "代码待补")} · D0 ¥${escapeHtml(row.screenshot_close)}</small></div></div></td>
           <td class="progress-cell"><div class="progress-text">${progress}/20</div><div class="bar"><span style="width:${Math.min(progress/20*100,100)}%"></span></div></td>
           <td>${latestRow ? escapeHtml(latestRow.date) : "—"}</td>
           <td class="pct ${pctClass(latestRow?.return_pct)}">${pctText(latestRow?.return_pct)}</td>
@@ -353,6 +371,134 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
         });
       }
 
+      function extractScreenshotRows(tsv) {
+        const words = [];
+        let pageWidth = 0;
+        for (const line of tsv.split(/\r?\n/)) {
+          const [level, , , , , , left, top, width, height, confidence, ...rest] = line.split("\t");
+          if (level === "1") pageWidth = Number(width);
+          const text = rest.join("\t").normalize("NFKC").trim();
+          if (level === "5" && text && Number(confidence) >= 0) {
+            words.push({ text, x: Number(left), y: Number(top) + Number(height) / 2, height: Number(height) });
+          }
+        }
+        if (!pageWidth || !words.length) return [];
+        const lines = [];
+        for (const word of words.sort((first, second) => first.y - second.y)) {
+          const row = lines.at(-1);
+          if (row && Math.abs(word.y - row.y) <= Math.max(5, Math.min(word.height, row.height) * .7)) {
+            row.words.push(word);
+          } else {
+            lines.push({ y: word.y, height: word.height, words: [word] });
+          }
+        }
+        const rows = lines.map(line => {
+          const sorted = line.words.sort((first, second) => first.x - second.x);
+          const columns = [[], [], []];
+          for (const word of sorted) {
+            const index = word.x < pageWidth * .36 ? 0 : word.x < pageWidth * .65 ? 1 : 2;
+            columns[index].push(word.text);
+          }
+          return columns.map(parts => parts.join(""));
+        });
+
+        const tableHeader = rows.findIndex(([name, price, change]) =>
+          (name.includes("股票") || /收盘/.test(price)) && (change.includes("涨") || /名称/.test(name))
+        );
+        const result = [];
+        for (const [nameText, priceText, changeText] of rows.slice(tableHeader + 1)) {
+          const combined = nameText + priceText + changeText;
+          if (/查看更多|历史数据|通道打开|通道关闭|最大收益/.test(combined) && result.length) break;
+
+          const code = nameText.match(/\d{6}/)?.[0] || "";
+          const name = nameText.replace(/\d{6}/g, "").replace(/[^\p{Script=Han}A-Za-z0-9*·]/gu, "");
+          const price = priceText.replace(/[￥¥,，\s]/g, "");
+          const change = changeText.replace(/[−–—]/g, "-").replace(/\s/g, "");
+          if (!/\p{Script=Han}{2}/u.test(name) || name.length > 14 || !/^\d{1,5}\.\d{2,3}$/.test(price) || Number(price) <= 0) continue;
+          if (!/^[+-]?\d{1,3}\.\d{1,2}%$/.test(change) || Number.parseFloat(change) < -100) continue;
+          if (result.some(stock => stock.name === name)) continue;
+          result.push({ name, symbol: code, screenshot_close: price, screenshot_daily_pct: change.slice(0, -1) });
+          if (result.length >= 30) break;
+        }
+        return result;
+      }
+
+      let ocrScript;
+      function loadScreenshotOCR() {
+        if (window.Tesseract) return Promise.resolve(window.Tesseract);
+        if (!ocrScript) {
+          ocrScript = new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js";
+            const fail = () => {
+              clearTimeout(timer);
+              script.remove();
+              ocrScript = null;
+              reject(new Error("识别组件加载失败，请重试或手动录入。"));
+            };
+            const timer = setTimeout(fail, 15000);
+            script.onload = () => {
+              clearTimeout(timer);
+              if (window.Tesseract) resolve(window.Tesseract);
+              else fail();
+            };
+            script.onerror = fail;
+            document.head.append(script);
+          });
+        }
+        return ocrScript;
+      }
+
+      async function recognizeScreenshot(image, reportProgress) {
+        const ocr = await loadScreenshotOCR();
+        let timedOut = false;
+        let worker;
+        let timer;
+        const imageScale = Math.min(1.4, 1600 / image.naturalWidth, 2600 / image.naturalHeight);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * imageScale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * imageScale));
+        canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+        const run = async () => {
+          worker = await ocr.createWorker("chi_sim+eng", 1, {
+            logger: progress => {
+              if (!timedOut && progress.status === "recognizing text") reportProgress(Math.round(progress.progress * 100));
+            },
+          });
+          if (timedOut) {
+            await worker.terminate();
+            return [];
+          }
+          await worker.setParameters({ tessedit_pageseg_mode: ocr.PSM.SPARSE_TEXT });
+          const { data } = await worker.recognize(canvas, {}, { tsv: true });
+          return extractScreenshotRows(data.tsv || "");
+        };
+        try {
+          return await Promise.race([
+            run(),
+            new Promise((resolve, reject) => {
+              timer = setTimeout(() => {
+                timedOut = true;
+                reject(new Error("识别超时，请重试或手动录入。"));
+              }, 75000);
+            }),
+          ]);
+        } finally {
+          clearTimeout(timer);
+          if (worker) await worker.terminate();
+        }
+      }
+
+      async function fetchPublicSignals(url = "./public-signals.json") {
+        const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+        if (!response.ok) throw new Error("公开数据暂时无法读取。");
+        const data = await response.json();
+        if (data.schema_version !== 1 || !Array.isArray(data.signals)) {
+          throw new Error("公开数据的格式无效。");
+        }
+        return data.signals;
+      }
+
       function initializeRecorder() {
         const form = document.querySelector("#screenshotForm");
         const dateInput = document.querySelector("#screenshotDate");
@@ -365,10 +511,15 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
         const status = document.querySelector("#screenshotStatus");
         const history = document.querySelector("#screenshotHistory");
         const stocks = document.querySelector("#screenshotStocks");
+        const recognize = document.querySelector("#screenshotRecognize");
+        const publicRecorder = document.querySelector("#publicRecorder");
+        const publicPayload = document.querySelector("#publicRecordPayload");
+        const publicText = document.querySelector("#publicRecordText");
+        const publicStatus = document.querySelector("#publicRecordStatus");
         const formatDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" });
         const fields = [
           { label: "股票名称", key: "name", maxLength: 30 },
-          { label: "证券代码", key: "symbol", maxLength: 9 },
+          { label: "证券代码（可后补）", key: "symbol", maxLength: 9 },
           { label: "收盘价（元）", key: "screenshot_close", inputMode: "decimal", maxLength: 14 },
           { label: "涨跌幅（%）", key: "screenshot_daily_pct", inputMode: "decimal", maxLength: 14 },
         ];
@@ -380,6 +531,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
         let previewUrl = null;
         let selectionVersion = 0;
         let busy = false;
+        let scanning = false;
 
         function message(text, error = false) {
           status.textContent = text;
@@ -445,7 +597,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
         }
 
         function readRows(date) {
-          const prior = new Map(signals.filter(row => row.signal_date === date).map(row => [row.symbol, row]));
+          const prior = signals.filter(row => row.signal_date === date);
           const entries = [...rows.children].map(row => Object.fromEntries(
             [...row.querySelectorAll("input")].map(input => [input.name, input.value.trim().normalize("NFKC")])
           )).filter(row => Object.values(row).some(Boolean));
@@ -455,13 +607,14 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
             const market = exchange || (code?.startsWith("6") ? "SH" : /^(0|3)/.test(code) ? "SZ" : /^(4|8|92)/.test(code) ? "BJ" : "");
             const price = entry.screenshot_close;
             const change = entry.screenshot_daily_pct.replace(/%$/, "").trim();
-            if (!entry.name || !code || !market || !/^\d+(?:\.\d{1,3})?$/.test(price) || Number(price) <= 0 || !/^[+-]?\d+(?:\.\d{1,2})?$/.test(change) || Number(change) < -100) {
-              throw new Error(`请核对第 ${index + 1} 只股票的名称、六位代码、收盘价和涨跌幅。`);
+            if (!entry.name || (entry.symbol && (!code || !market)) || !/^\d+(?:\.\d{1,3})?$/.test(price) || Number(price) <= 0 || !/^[+-]?\d+(?:\.\d{1,2})?$/.test(change) || Number(change) < -100) {
+              throw new Error(`请核对第 ${index + 1} 只股票的名称、收盘价和涨跌幅。已填写的代码应为六位数字。`);
             }
-            const symbol = `${code}.${market}`;
-            if (symbols.has(symbol)) throw new Error(`证券代码 ${symbol} 重复，请检查录入。`);
-            symbols.add(symbol);
-            const old = prior.get(symbol);
+            const symbol = code ? `${code}.${market}` : "";
+            const identity = symbol || entry.name;
+            if (symbols.has(identity)) throw new Error(`${identity} 重复，请检查录入。`);
+            symbols.add(identity);
+            const old = prior.find(row => symbol && row.symbol ? row.symbol === symbol : row.name === entry.name);
             const sameBase = old && Number(old.screenshot_close) === Number(price);
             return {
               symbol,
@@ -482,6 +635,9 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
           renderToday();
           updateSummary();
           render();
+          publicRecorder.hidden = !records.some(record => record.date === dateInput.value && record.rows.length);
+          publicPayload.hidden = true;
+          publicStatus.textContent = "";
           history.replaceChildren();
           document.querySelector("#screenshotEmpty").hidden = records.length > 0;
           for (const record of [...records].sort((a, b) => b.date.localeCompare(a.date))) {
@@ -509,6 +665,9 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
           fileInput.value = "";
           showImage(null);
           message("");
+          publicRecorder.hidden = !records.some(record => record.date === date && record.rows.length);
+          publicPayload.hidden = true;
+          publicStatus.textContent = "";
           rows.replaceChildren();
           const currentRows = signals.filter(row => row.signal_date === date);
           currentRows.forEach(addRow);
@@ -525,6 +684,95 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
           }
         }
 
+        async function scanImage() {
+          if (scanning || busy || (!selectedImage && !savedImage)) return;
+          const version = selectionVersion;
+          const original = [...rows.querySelectorAll("input")].map(input => input.value);
+          scanning = true;
+          recognize.disabled = true;
+          message("正在识别截图，首次加载可能需要几十秒。");
+          try {
+            if (typeof image.decode === "function") await image.decode();
+            const results = await recognizeScreenshot(image, percent => {
+              if (version === selectionVersion) message(`正在识别截图 ${percent}%`);
+            });
+            if (version !== selectionVersion) return;
+            if (JSON.stringify(original) !== JSON.stringify([...rows.querySelectorAll("input")].map(input => input.value))) {
+              message("表单已有新修改，已保留你的录入内容。");
+              return;
+            }
+            if (!results.length) {
+              throw new Error("未识别到个股列表。请选择包含股票名称、收盘价和涨幅的截图，或手动填写。");
+            }
+            const knownCodes = new Map(signals.filter(stock => stock.symbol).map(stock => [stock.name, stock.symbol]));
+            rows.replaceChildren();
+            results.forEach(stock => addRow({ ...stock, symbol: stock.symbol || knownCodes.get(stock.name) || "" }));
+            stocks.open = true;
+            message(`识别到 ${results.length} 只股票，核对后保存。`);
+          } catch (error) {
+            if (version === selectionVersion) {
+              stocks.open = true;
+              message(error.message || "暂时无法识别截图，可以手动录入。", true);
+            }
+          } finally {
+            scanning = false;
+            recognize.disabled = false;
+            if (version !== selectionVersion && selectedImage) scanImage();
+          }
+        }
+
+        document.querySelector("#preparePublicRecord").addEventListener("click", async event => {
+          const button = event.currentTarget;
+          const record = records.find(item => item.date === dateInput.value && item.rows.length);
+          if (!record) return;
+          button.disabled = true;
+          publicPayload.hidden = true;
+          publicStatus.textContent = "正在核对已发布记录。";
+          try {
+            const remote = await fetchPublicSignals("https://raw.githubusercontent.com/jing0413/golden-channel-tracker/main/public-signals.json");
+            if (dateInput.value !== record.date) return;
+            const current = remote.filter(row => row.signal_date === record.date);
+            const cleanRows = record.rows.map(row => {
+              const old = current.find(item =>
+                (row.symbol && item.symbol ? row.symbol === item.symbol : row.name === item.name) &&
+                Number(row.screenshot_close) === Number(item.screenshot_close)
+              );
+              return {
+                symbol: row.symbol || old?.symbol || "",
+                name: row.name,
+                signal_date: row.signal_date,
+                screenshot_close: row.screenshot_close,
+                screenshot_daily_pct: row.screenshot_daily_pct,
+                status: old?.status || row.status,
+                observations: old?.observations || row.observations || [],
+                quality_flags: old?.quality_flags || row.quality_flags || [],
+              };
+            });
+            publicText.value = JSON.stringify({
+              schema_version: 1,
+              signals: remote.filter(row => row.signal_date !== record.date).concat(cleanRows),
+            }, null, 2) + "\n";
+            publicPayload.hidden = false;
+            publicStatus.textContent = `已准备 ${record.date} 的 ${cleanRows.length} 只个股。请复制并到 GitHub 提交。`;
+          } catch (error) {
+            publicStatus.textContent = error.message === "公开数据的格式无效。"
+              ? error.message
+              : "暂时无法读取 GitHub 的最新记录，请稍后重试。";
+          } finally {
+            button.disabled = false;
+          }
+        });
+        document.querySelector("#copyPublicRecord").addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(publicText.value);
+            publicStatus.textContent = "已复制，打开 GitHub 编辑页粘贴并提交。";
+          } catch {
+            publicText.focus();
+            publicText.select();
+            publicStatus.textContent = "已选中发布内容，请手动复制。";
+          }
+        });
+
         dateInput.max = formatDate.format(new Date());
         dateInput.min = publishedSignals.map(row => row.signal_date).sort()[0] || "";
         dateInput.value = dateInput.max;
@@ -532,6 +780,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
           dateInput.max = formatDate.format(new Date());
         });
         document.querySelector("#screenshotAddRow").addEventListener("click", () => addRow().querySelector("input").focus());
+        recognize.addEventListener("click", scanImage);
         dateInput.addEventListener("change", selectDate);
         fileInput.addEventListener("change", async () => {
           const version = ++selectionVersion;
@@ -553,6 +802,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
             if (version !== selectionVersion) return;
             selectedImage = file || null;
             showImage(selectedImage || savedImage);
+            if (file) scanImage();
           } catch (error) {
             if (version !== selectionVersion) return;
             fileInput.value = "";
@@ -567,6 +817,10 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
         form.addEventListener("submit", async event => {
           event.preventDefault();
           if (!database || busy || save.disabled) return;
+          if (scanning && selectedImage) {
+            message("正在识别所选截图，完成后可核对并保存。");
+            return;
+          }
           if (!selectedImage && !savedImage) {
             message("请先选择需要保存的个股截图。", true);
             fileInput.focus();
@@ -603,6 +857,11 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
         });
 
         fileInput.disabled = dateInput.disabled = true;
+        fetchPublicSignals().then(publicRows => {
+          const publicDates = new Set(publicRows.map(row => row.signal_date));
+          publishedSignals = seedSignals.filter(row => !publicDates.has(row.signal_date)).concat(publicRows);
+          refreshView();
+        }).catch(() => {});
         try {
           const request = indexedDB.open("golden-channel-tracker-screenshots", 1);
           request.onupgradeneeded = () => {
