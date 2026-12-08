@@ -63,6 +63,15 @@
     .today-stock-foot b { color: var(--text); font-size: .84rem; }
     .today-stock-foot.tracking { margin-top: 6px; padding-top: 7px; border-top: 1px dashed var(--line); }
     .today-empty { grid-column: 1 / -1; padding: 22px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; }
+    .recorder-drop {
+      display: block; width: 100%; min-height: 74px; margin-bottom: 12px; padding: 12px;
+      border: 1px dashed #a4afbe; border-radius: 14px; background: var(--panel);
+      color: var(--text); cursor: pointer;
+    }
+    .recorder-drop strong, .recorder-drop span { display: block; }
+    .recorder-drop span { margin-top: 2px; color: #58697e; font-size: .88rem; }
+    .recorder-drop:hover, .recorder-drop.is-dragging { border-color: #a36f0e; background: #fff6dd; }
+    .recorder-drop:focus-visible { outline: 3px solid #32577b; outline-offset: 2px; }
     .recorder { margin-bottom: 18px; }
     .recorder > summary { padding: 15px 18px; font-weight: 750; cursor: pointer; }
     .recorder[open] > summary { border-bottom: 1px solid var(--line); }
@@ -197,6 +206,11 @@
       </div>
       <div id="todayStocks" class="today-grid"></div>
     </section>
+
+    <button class="recorder-drop" type="button" id="screenshotDropZone" aria-controls="screenshotRecorder">
+      <strong>把个股截图拖到这里</strong>
+      <span>也可以点击选择图片</span>
+    </button>
 
     <details class="recorder section-card" id="screenshotRecorder">
       <summary>录入今日截图</summary>
@@ -500,6 +514,8 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
       }
 
       function initializeRecorder() {
+        const recorder = document.querySelector("#screenshotRecorder");
+        const dropZone = document.querySelector("#screenshotDropZone");
         const form = document.querySelector("#screenshotForm");
         const dateInput = document.querySelector("#screenshotDate");
         const fileInput = document.querySelector("#screenshotFile");
@@ -776,22 +792,21 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
         dateInput.max = formatDate.format(new Date());
         dateInput.min = publishedSignals.map(row => row.signal_date).sort()[0] || "";
         dateInput.value = dateInput.max;
-        document.querySelector("#screenshotRecorder").addEventListener("toggle", () => {
+        recorder.addEventListener("toggle", () => {
           dateInput.max = formatDate.format(new Date());
         });
         document.querySelector("#screenshotAddRow").addEventListener("click", () => addRow().querySelector("input").focus());
         recognize.addEventListener("click", scanImage);
         dateInput.addEventListener("change", selectDate);
-        fileInput.addEventListener("change", async () => {
+        async function selectScreenshot(file) {
           const version = ++selectionVersion;
-          const file = fileInput.files[0];
-          selectedImage = null;
           save.disabled = true;
           message("");
           let url;
           try {
             if (file) {
-              if (!imageTypes.has(file.type) || file.size > 15 * 1024 * 1024) {
+              const isSupported = imageTypes.has(file.type) || (!file.type && /\.(png|jpe?g|webp|gif)$/i.test(file.name));
+              if (!isSupported || file.size > 15 * 1024 * 1024) {
                 throw new Error("请选择不超过 15 MB 的 PNG、JPEG、WebP 或 GIF 图片。");
               }
               url = URL.createObjectURL(file);
@@ -806,12 +821,51 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
           } catch (error) {
             if (version !== selectionVersion) return;
             fileInput.value = "";
-            showImage(savedImage);
+            showImage(selectedImage || savedImage);
             message(error.message, true);
           } finally {
             if (url) URL.revokeObjectURL(url);
             if (version === selectionVersion) save.disabled = !database;
           }
+        }
+
+        fileInput.addEventListener("change", () => selectScreenshot(fileInput.files[0]));
+        dropZone.addEventListener("click", () => {
+          recorder.open = true;
+          if (!fileInput.disabled) fileInput.click();
+        });
+
+        const hasFileType = event => Array.from(event.dataTransfer?.types || []).includes("Files");
+        const endFileDrag = () => dropZone.classList.remove("is-dragging");
+        function highlightFileDrag(event) {
+          if (!hasFileType(event)) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "copy";
+          dropZone.classList.add("is-dragging");
+        }
+        document.addEventListener("dragenter", highlightFileDrag);
+        document.addEventListener("dragover", highlightFileDrag);
+        document.addEventListener("dragleave", event => {
+          if (event.relatedTarget === null) endFileDrag();
+        });
+        window.addEventListener("blur", endFileDrag);
+        document.addEventListener("drop", event => {
+          const files = event.dataTransfer?.files;
+          if (!files?.length && !hasFileType(event)) return;
+          event.preventDefault();
+          endFileDrag();
+          recorder.open = true;
+          recorder.scrollIntoView({ block: "nearest" });
+          if (fileInput.disabled) {
+            message("录入区尚未就绪，请稍后再拖入图片。", true);
+            return;
+          }
+          if (files?.length !== 1) {
+            message("每次请拖入一张个股截图。", true);
+            return;
+          }
+          fileInput.value = "";
+          selectScreenshot(files[0]);
         });
 
         form.addEventListener("submit", async event => {
