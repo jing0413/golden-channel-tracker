@@ -228,7 +228,7 @@
           </div>
           <details class="recorder-stocks" id="screenshotStocks">
             <summary>核对个股及收盘数据</summary>
-            <p class="recorder-note">请对照原图核对日期、个股和涨跌幅。没有显示的证券代码可稍后补录。</p>
+            <p class="recorder-note">证券代码按股票简称自动补齐。请对照原图核对，未匹配的代码可手动补录。</p>
             <div id="screenshotRows"></div>
             <button class="recorder-button" id="screenshotAddRow" type="button">添加个股</button>
           </details>
@@ -535,7 +535,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
         const formatDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" });
         const fields = [
           { label: "股票名称", key: "name", maxLength: 30 },
-          { label: "证券代码（可后补）", key: "symbol", maxLength: 9 },
+          { label: "证券代码", key: "symbol", maxLength: 9 },
           { label: "收盘价（元）", key: "screenshot_close", inputMode: "decimal", maxLength: 14 },
           { label: "涨跌幅（%）", key: "screenshot_daily_pct", inputMode: "decimal", maxLength: 14 },
         ];
@@ -548,6 +548,48 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
         let selectionVersion = 0;
         let busy = false;
         let scanning = false;
+        const securitiesByName = new Map();
+        const normalizeStockName = name => String(name || "").normalize("NFKC").replace(/\s+/g, "").toUpperCase();
+
+        function findSecurityCode(name) {
+          const key = normalizeStockName(name);
+          if (!key) return "";
+          const listed = securitiesByName.get(key);
+          if (listed) return listed.size === 1 ? [...listed][0] : "";
+          const published = new Set(publishedSignals
+            .filter(row => normalizeStockName(row.name) === key && /^\d{6}\.(SH|SZ|BJ)$/.test(row.symbol))
+            .map(row => row.symbol));
+          return published.size === 1 ? [...published][0] : "";
+        }
+
+        function withSecurityCode(row) {
+          if (row.symbol) return row;
+          const symbol = findSecurityCode(row.name);
+          return symbol ? { ...row, symbol } : row;
+        }
+
+        function fillMissingCodes() {
+          for (const row of rows.children) {
+            const name = row.querySelector('[name="name"]');
+            const symbol = row.querySelector('[name="symbol"]');
+            if (!symbol.value.trim()) symbol.value = findSecurityCode(name.value);
+          }
+        }
+
+        const codeDirectoryReady = fetch("./stock-symbols.json", { signal: AbortSignal.timeout(8000) })
+          .then(async response => {
+            if (!response.ok) return;
+            const directory = await response.json();
+            if (!Array.isArray(directory.symbols)) return;
+            for (const [name, code] of directory.symbols) {
+              if (!/^\d{6}\.(SH|SZ|BJ)$/.test(code)) continue;
+              const key = normalizeStockName(name);
+              if (!securitiesByName.has(key)) securitiesByName.set(key, new Set());
+              securitiesByName.get(key).add(code);
+            }
+            fillMissingCodes();
+            refreshView();
+          }).catch(() => {});
 
         function message(text, error = false) {
           status.textContent = text;
@@ -588,6 +630,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
         }
 
         function addRow(data = {}) {
+          data = withSecurityCode(data);
           const row = document.createElement("div");
           row.className = "recorder-row";
           for (const field of fields) {
@@ -601,6 +644,15 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
             label.append(input);
             row.append(label);
           }
+          const nameInput = row.querySelector('[name="name"]');
+          const symbolInput = row.querySelector('[name="symbol"]');
+          let lastName = normalizeStockName(nameInput.value);
+          nameInput.addEventListener("input", () => {
+            const currentName = normalizeStockName(nameInput.value);
+            if (lastName && lastName !== currentName) symbolInput.value = "";
+            lastName = currentName;
+            if (!symbolInput.value.trim()) symbolInput.value = findSecurityCode(currentName);
+          });
           const remove = document.createElement("button");
           remove.className = "recorder-button";
           remove.type = "button";
@@ -619,11 +671,12 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
           )).filter(row => Object.values(row).some(Boolean));
           const symbols = new Set();
           return entries.map((entry, index) => {
-            const [, code, exchange] = entry.symbol.toUpperCase().match(/^(\d{6})(?:\.(SH|SZ|BJ))?$/) || [];
+            const suppliedCode = entry.symbol || findSecurityCode(entry.name);
+            const [, code, exchange] = suppliedCode.toUpperCase().match(/^(\d{6})(?:\.(SH|SZ|BJ))?$/) || [];
             const market = exchange || (code?.startsWith("6") ? "SH" : /^(0|3)/.test(code) ? "SZ" : /^(4|8|92)/.test(code) ? "BJ" : "");
             const price = entry.screenshot_close;
             const change = entry.screenshot_daily_pct.replace(/%$/, "").trim();
-            if (!entry.name || (entry.symbol && (!code || !market)) || !/^\d+(?:\.\d{1,3})?$/.test(price) || Number(price) <= 0 || !/^[+-]?\d+(?:\.\d{1,2})?$/.test(change) || Number(change) < -100) {
+            if (!entry.name || (suppliedCode && (!code || !market)) || !/^\d+(?:\.\d{1,3})?$/.test(price) || Number(price) <= 0 || !/^[+-]?\d+(?:\.\d{1,2})?$/.test(change) || Number(change) < -100) {
               throw new Error(`请核对第 ${index + 1} 只股票的名称、收盘价和涨跌幅。已填写的代码应为六位数字。`);
             }
             const symbol = code ? `${code}.${market}` : "";
@@ -647,7 +700,8 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
 
         function refreshView() {
           const localDates = new Set(records.filter(record => record.rows.length).map(record => record.date));
-          signals = publishedSignals.filter(row => !localDates.has(row.signal_date)).concat(records.flatMap(record => record.rows));
+          signals = publishedSignals.filter(row => !localDates.has(row.signal_date))
+            .concat(records.flatMap(record => record.rows)).map(withSecurityCode);
           renderToday();
           updateSummary();
           render();
@@ -712,6 +766,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
             const results = await recognizeScreenshot(image, percent => {
               if (version === selectionVersion) message(`正在识别截图 ${percent}%`);
             });
+            await codeDirectoryReady;
             if (version !== selectionVersion) return;
             if (JSON.stringify(original) !== JSON.stringify([...rows.querySelectorAll("input")].map(input => input.value))) {
               message("表单已有新修改，已保留你的录入内容。");
@@ -720,9 +775,8 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
             if (!results.length) {
               throw new Error("未识别到个股列表。请选择包含股票名称、收盘价和涨幅的截图，或手动填写。");
             }
-            const knownCodes = new Map(signals.filter(stock => stock.symbol).map(stock => [stock.name, stock.symbol]));
             rows.replaceChildren();
-            results.forEach(stock => addRow({ ...stock, symbol: stock.symbol || knownCodes.get(stock.name) || "" }));
+            results.forEach(stock => addRow({ ...stock, symbol: findSecurityCode(stock.name) || stock.symbol }));
             stocks.open = true;
             message(`识别到 ${results.length} 只股票，核对后保存。`);
           } catch (error) {
@@ -748,7 +802,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
             const remote = await fetchPublicSignals("https://raw.githubusercontent.com/jing0413/golden-channel-tracker/main/public-signals.json");
             if (dateInput.value !== record.date) return;
             const current = remote.filter(row => row.signal_date === record.date);
-            const cleanRows = record.rows.map(row => {
+            const cleanRows = record.rows.map(withSecurityCode).map(row => {
               const old = current.find(item =>
                 (row.symbol && item.symbol ? row.symbol === item.symbol : row.name === item.name) &&
                 Number(row.screenshot_close) === Number(item.screenshot_close)
@@ -914,6 +968,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
         fetchPublicSignals().then(publicRows => {
           const publicDates = new Set(publicRows.map(row => row.signal_date));
           publishedSignals = seedSignals.filter(row => !publicDates.has(row.signal_date)).concat(publicRows);
+          fillMissingCodes();
           refreshView();
         }).catch(() => {});
         try {
