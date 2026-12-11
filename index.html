@@ -216,6 +216,15 @@
       <summary>录入今日截图</summary>
       <div class="recorder-body">
         <p class="recorder-note">选截图后自动识别个股，核对再保存。截图保存在当前浏览器。</p>
+        <section id="cloudRecorder" class="recorder-archive" aria-label="云端同步" hidden>
+          <form id="cloudSignIn" hidden>
+            <label>云端登录邮箱 <input type="email" id="cloudEmail" required autocomplete="email"></label>
+            <button type="submit" class="recorder-button">发送登录链接</button>
+          </form>
+          <button type="button" id="cloudSignOut" class="recorder-button" hidden>退出云端账号</button>
+          <button type="button" id="cloudImport" class="recorder-button" hidden>同步本浏览器旧记录</button>
+          <p class="recorder-status" id="cloudStatus" role="status"></p>
+        </section>
         <form id="screenshotForm">
           <div class="recorder-fields">
             <label>记录日期（北京时间）<input type="date" id="screenshotDate" required></label>
@@ -248,7 +257,7 @@
           <p class="recorder-status" id="publicRecordStatus" role="status"></p>
         </details>
         <section class="recorder-archive" aria-labelledby="screenshotHistoryLabel">
-          <h3 id="screenshotHistoryLabel">本浏览器的截图记录</h3>
+          <h3 id="screenshotHistoryLabel">截图记录</h3>
           <p class="recorder-note" id="screenshotEmpty">暂无保存的截图。</p>
           <ul class="recorder-history" id="screenshotHistory"></ul>
         </section>
@@ -280,6 +289,149 @@
     <p class="notice"><strong>口径：</strong>D0 为截图入选日，D1–D20 为其后交易日；涨跌幅按同一行情源的后复权收盘价计算。只观察信号表现，不代表实际可成交收益或投资建议。</p>
   </main>
 
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.js"></script>
+  <script>
+// Use the Supabase project URL and publishable key from the project's Connect
+// panel. The publishable key is intended for browsers; keep admin keys private.
+window.GOLDEN_CHANNEL_CLOUD_CONFIG = {
+  url: "https://cvsagwhdlsonplhallnt.supabase.co",
+  publishableKey: "sb_publishable_hdInWrBpreuygGfl3F1g9w_V67chkPA",
+};
+
+(() => {
+  const bucket = "golden-channel-screenshots";
+  const table = "golden_channel_batches";
+  const columns = "signal_date,screenshot_path,signals";
+  const imageTypes = new Map([
+    ["image/png", "png"], ["image/jpeg", "jpg"], ["image/webp", "webp"], ["image/gif", "gif"],
+  ]);
+
+  function normalizedSignals(rows) {
+    const symbols = new Set();
+    return rows.map(row => {
+      const { symbol, name, screenshot_close, screenshot_daily_pct } = row;
+      if (!/^\d{6}\.(SH|SZ|BJ)$/.test(symbol) || symbols.has(symbol)) {
+        throw new Error("请核对证券代码。每批股票代码应完整且唯一。");
+      }
+      if (!name || !Number.isFinite(Number(screenshot_close)) || Number(screenshot_close) <= 0 ||
+          !String(screenshot_daily_pct).trim() || !Number.isFinite(Number(screenshot_daily_pct))) {
+        throw new Error("请核对股票名称、收盘价和涨跌幅。");
+      }
+      symbols.add(symbol);
+      return { symbol, name, screenshot_close, screenshot_daily_pct };
+    });
+  }
+
+  function comparable(rows) {
+    return JSON.stringify(normalizedSignals(rows).map(row => [
+      row.symbol, row.name, Number(row.screenshot_close), Number(row.screenshot_daily_pct),
+    ]).sort((first, second) => first[0].localeCompare(second[0])));
+  }
+
+  function toRecord(row) {
+    return {
+      date: row.signal_date,
+      path: row.screenshot_path,
+      rows: row.signals.map(signal => ({
+        ...signal, signal_date: row.signal_date, status: "tracking", observations: [], quality_flags: [],
+      })),
+    };
+  }
+
+  async function fingerprint(file) {
+    const hash = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+    return Array.from(new Uint8Array(hash), value => value.toString(16).padStart(2, "0")).join("");
+  }
+
+  window.GoldenChannelCloud = {
+    connect() {
+      const config = window.GOLDEN_CHANNEL_CLOUD_CONFIG;
+      if (!config?.url || !config?.publishableKey) return null;
+      if (!window.supabase) throw new Error("云端组件加载失败，请刷新网页。");
+      const db = window.supabase.createClient(config.url, config.publishableKey);
+      const storage = db.storage.from(bucket);
+
+      return {
+        async session() {
+          const { data, error } = await db.auth.getUser();
+          if (!data.user) return null;
+          if (error) throw error;
+          const { data: allowed, error: accessError } = await db.rpc("golden_channel_is_operator");
+          if (accessError) throw accessError;
+          return { user: data.user, allowed };
+        },
+        async signIn(email) {
+          const { error } = await db.auth.signInWithOtp({
+            email,
+            options: { emailRedirectTo: window.location.origin + window.location.pathname.replace(/index\.html$/, "") },
+          });
+          if (error) throw error;
+        },
+        async signOut() {
+          const { error } = await db.auth.signOut({ scope: "local" });
+          if (error) throw error;
+        },
+        async list() {
+          const records = [];
+          const pageSize = 200;
+          for (let start = 0; ; start += pageSize) {
+            const { data, error } = await db.from(table).select(columns)
+              .order("signal_date", { ascending: false }).range(start, start + pageSize - 1);
+            if (error) throw error;
+            records.push(...data.map(toRecord));
+            if (data.length < pageSize) return records;
+          }
+        },
+        async image(path) {
+          const { data, error } = await storage.download(path);
+          if (error) throw error;
+          return new File([data], path.split("/").at(-1), { type: data.type });
+        },
+        async save(record, file, user) {
+          const imagesExtension = imageTypes.get(file.type) || file.name?.match(/\.(png|jpe?g|webp|gif)$/i)?.[1]?.toLowerCase().replace("jpeg", "jpg");
+          if (!imagesExtension || !file.size || file.size > 15 * 1024 * 1024) {
+            throw new Error("请提供不超过 15 MB 的原始截图。");
+          }
+          const snapshot = normalizedSignals(record.rows);
+          if (!snapshot.length || snapshot.length > 30) throw new Error("每批应包含 1 到 30 只股票。");
+          const path = `${user.id}/${record.date}/${await fingerprint(file)}.${imagesExtension}`;
+          const readExisting = async () => {
+            const { data, error } = await db.from(table).select(columns)
+              .eq("signal_date", record.date).maybeSingle();
+            if (error) throw error;
+            return data;
+          };
+          function reuse(existing) {
+            const sameRows = comparable(existing.signals) === comparable(snapshot);
+            const sameFile = existing.screenshot_path.split("/").at(-1) === path.split("/").at(-1);
+            if (!sameRows || !sameFile) throw new Error(`${record.date} 已有不同的云端记录，本次未覆盖。`);
+            return toRecord(existing);
+          }
+          const existing = await readExisting();
+          if (existing) return reuse(existing);
+
+          const contentType = [...imageTypes].find(([, value]) => value === imagesExtension)[0];
+          const { error: uploadError } = await storage.upload(path, file, { contentType, upsert: false });
+          if (uploadError) {
+            // The image may already exist after a dropped connection or retry.
+            const { error: lookupError } = await storage.info(path);
+            if (lookupError) throw uploadError;
+          }
+          const { data, error } = await db.from(table).insert({
+            signal_date: record.date, owner_id: user.id, screenshot_path: path, signals: snapshot,
+          }).select(columns).single();
+          if (!error) return toRecord(data);
+          if (error.code === "23505") {
+            const competing = await readExisting();
+            if (competing) return reuse(competing);
+          }
+          throw error;
+        },
+      };
+    },
+  };
+})();
+  </script>
   <script>
 window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ","name":"深圳华强","screenshot_close":"29.34","screenshot_daily_pct":"10.01","signal_date":"2026-12-07","screenshot":"用户上传截图 · 2026-12-07","status":"tracking","observations":[],"quality_flags":[]},{"symbol":"002086.SZ","name":"东方海洋","screenshot_close":"5.31","screenshot_daily_pct":"8.15","signal_date":"2026-12-07","screenshot":"用户上传截图 · 2026-12-07","status":"tracking","observations":[],"quality_flags":[]},{"symbol":"601825.SH","name":"沪农商行","screenshot_close":"9.81","screenshot_daily_pct":"0.00","signal_date":"2026-12-07","screenshot":"用户上传截图 · 2026-12-07","status":"tracking","observations":[],"quality_flags":[]},{"symbol":"603199.SH","name":"九华旅游","screenshot_close":"35.21","screenshot_daily_pct":"3.65","signal_date":"2026-12-07","screenshot":"用户上传截图 · 2026-12-07","status":"tracking","observations":[],"quality_flags":[]}],"last_refresh":"2026-12-07"};
 </script>
@@ -396,7 +548,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
             words.push({ text, x: Number(left), y: Number(top) + Number(height) / 2, height: Number(height) });
           }
         }
-        if (!pageWidth || !words.length) return [];
+        if (!pageWidth || !words.length) return { stocks: [], date: null };
         const lines = [];
         for (const word of words.sort((first, second) => first.y - second.y)) {
           const row = lines.at(-1);
@@ -419,6 +571,13 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
         const tableHeader = rows.findIndex(([name, price, change]) =>
           (name.includes("股票") || /收盘/.test(price)) && (change.includes("涨") || /名称/.test(name))
         );
+        const dates = new Set(rows.slice(0, Math.max(0, tableHeader)).flatMap(columns => {
+          const match = columns.join("").match(/更新时间[：:]?(20\d{2})[./年-](\d{1,2})[./月-](\d{1,2})/);
+          if (!match) return [];
+          const date = [match[1], match[2].padStart(2, "0"), match[3].padStart(2, "0")].join("-");
+          const parsed = new Date(date + "T00:00:00Z");
+          return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === date ? [date] : [];
+        }));
         const result = [];
         for (const [nameText, priceText, changeText] of rows.slice(tableHeader + 1)) {
           const combined = nameText + priceText + changeText;
@@ -434,7 +593,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
           result.push({ name, symbol: code, screenshot_close: price, screenshot_daily_pct: change.slice(0, -1) });
           if (result.length >= 30) break;
         }
-        return result;
+        return { stocks: result, date: tableHeader >= 0 && dates.size === 1 ? [...dates][0] : null };
       }
 
       let ocrScript;
@@ -481,7 +640,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
           });
           if (timedOut) {
             await worker.terminate();
-            return [];
+            return { stocks: [], date: null };
           }
           await worker.setParameters({ tessedit_pageseg_mode: ocr.PSM.SPARSE_TEXT });
           const { data } = await worker.recognize(canvas, {}, { tsv: true });
@@ -542,6 +701,16 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
         const imageTypes = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
         let database;
         let records = [];
+        let cloudRecords = [];
+        let cloud = null;
+        let cloudUser = null;
+        let cloudReady = false;
+        let cloudConfigured = false;
+        const cloudPanel = document.querySelector("#cloudRecorder");
+        const cloudSignIn = document.querySelector("#cloudSignIn");
+        const cloudSignOut = document.querySelector("#cloudSignOut");
+        const cloudImport = document.querySelector("#cloudImport");
+        const cloudStatus = document.querySelector("#cloudStatus");
         let savedImage = null;
         let selectedImage = null;
         let previewUrl = null;
@@ -698,10 +867,22 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
           });
         }
 
+        function archiveRecords() {
+          return [...new Map([...records, ...cloudRecords].map(record => [record.date, record])).values()];
+        }
+
         function refreshView() {
-          const localDates = new Set(records.filter(record => record.rows.length).map(record => record.date));
-          signals = publishedSignals.filter(row => !localDates.has(row.signal_date))
-            .concat(records.flatMap(record => record.rows)).map(withSecurityCode);
+          const archive = archiveRecords();
+          const dates = new Set(archive.filter(record => record.rows.length).map(record => record.date));
+          const recorded = archive.flatMap(record => record.rows.map(row => {
+            const published = publishedSignals.find(prior => prior.signal_date === row.signal_date &&
+              (row.symbol && prior.symbol ? prior.symbol === row.symbol : prior.name === row.name) &&
+              Number(prior.screenshot_close) === Number(row.screenshot_close));
+            return published ? { ...published, ...row, observations: published.observations,
+              status: published.status, quality_flags: published.quality_flags } : row;
+          }));
+          signals = publishedSignals.filter(row => !dates.has(row.signal_date))
+            .concat(recorded).map(withSecurityCode);
           renderToday();
           updateSummary();
           render();
@@ -709,13 +890,15 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
           publicPayload.hidden = true;
           publicStatus.textContent = "";
           history.replaceChildren();
-          document.querySelector("#screenshotEmpty").hidden = records.length > 0;
-          for (const record of [...records].sort((a, b) => b.date.localeCompare(a.date))) {
+          document.querySelector("#screenshotEmpty").hidden = archive.length > 0;
+          cloudImport.hidden = !cloudReady || !records.some(record => !cloudRecords.some(item => item.date === record.date));
+          for (const record of archive.sort((a, b) => b.date.localeCompare(a.date))) {
             const item = document.createElement("li");
             const button = document.createElement("button");
             button.className = "recorder-button";
             button.type = "button";
             button.textContent = record.rows.length ? `${record.date} · ${record.rows.length} 只` : record.date;
+            if (cloudConfigured) button.textContent += record.path ? " · 云端" : " · 本机";
             button.addEventListener("click", () => {
               if (busy) return;
               dateInput.value = record.date;
@@ -744,13 +927,17 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
           if (!currentRows.length) addRow();
           if (!dateInput.checkValidity()) return;
           try {
-            const file = await read("images", date);
+            const remote = cloudRecords.find(record => record.date === date);
+            const file = remote ? await cloud.image(remote.path) : await read("images", date);
             if (version !== selectionVersion) return;
             savedImage = file;
             showImage(file);
             save.disabled = fileInput.disabled = false;
           } catch {
-            message("无法读取截图记录，请刷新网页后重试。", true);
+            if (version === selectionVersion) {
+              save.disabled = fileInput.disabled = false;
+              message("无法读取截图记录，可以重新选择图片。", true);
+            }
           }
         }
 
@@ -763,7 +950,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
           message("正在识别截图，首次加载可能需要几十秒。");
           try {
             if (typeof image.decode === "function") await image.decode();
-            const results = await recognizeScreenshot(image, percent => {
+            const { stocks: results, date: recognizedDate } = await recognizeScreenshot(image, percent => {
               if (version === selectionVersion) message(`正在识别截图 ${percent}%`);
             });
             await codeDirectoryReady;
@@ -775,10 +962,20 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
             if (!results.length) {
               throw new Error("未识别到个股列表。请选择包含股票名称、收盘价和涨幅的截图，或手动填写。");
             }
+            const validDate = recognizedDate && recognizedDate <= dateInput.max && recognizedDate >= dateInput.min;
+            if (validDate && selectedImage) dateInput.value = recognizedDate;
             rows.replaceChildren();
             results.forEach(stock => addRow({ ...stock, symbol: findSecurityCode(stock.name) || stock.symbol }));
             stocks.open = true;
-            message(`识别到 ${results.length} 只股票，核对后保存。`);
+            const codes = results.map(stock => findSecurityCode(stock.name));
+            const matched = codes.length === 4 && codes.every(Boolean) && new Set(codes).size === 4;
+            const hasPrior = signals.some(row => row.signal_date === dateInput.value);
+            if (cloudReady && selectedImage && validDate && matched && !hasPrior) {
+              await saveBatch();
+            } else {
+              const label = validDate ? "请核对后保存。" : "请核对股票与截图日期后保存。";
+              message("识别到 " + results.length + " 只股票，" + label);
+            }
           } catch (error) {
             if (version === selectionVersion) {
               stocks.open = true;
@@ -922,14 +1119,14 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
           selectScreenshot(files[0]);
         });
 
-        form.addEventListener("submit", async event => {
-          event.preventDefault();
-          if (!database || busy || save.disabled) return;
-          if (scanning && selectedImage) {
-            message("正在识别所选截图，完成后可核对并保存。");
+        async function saveBatch() {
+          if (!database || busy || !dateInput.reportValidity()) return;
+          if (cloudConfigured && !cloudReady) {
+            message("请先登录并开通云端访问，再保存此截图。", true);
             return;
           }
-          if (!selectedImage && !savedImage) {
+          const file = selectedImage || savedImage;
+          if (!file) {
             message("请先选择需要保存的个股截图。", true);
             fileInput.focus();
             return;
@@ -938,29 +1135,124 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
           let entries;
           try {
             entries = readRows(date);
+            if (!entries.length) throw new Error("请至少填写一只股票。");
           } catch (error) {
             stocks.open = true;
             message(error.message, true);
             return;
           }
           const record = { date, rows: entries };
-          const file = selectedImage;
           busy = true;
-          save.disabled = dateInput.disabled = fileInput.disabled = true;
+          save.disabled = dateInput.disabled = fileInput.disabled = cloudSignOut.disabled = true;
           try {
-            await write(record, file);
-            records = records.filter(item => item.date !== date).concat(record);
-            savedImage = file || savedImage;
+            if (cloudReady) {
+              message("正在同步截图和股票数据…");
+              const saved = await cloud.save(record, file, cloudUser);
+              cloudRecords = cloudRecords.filter(item => item.date !== date).concat(saved);
+              message("已保存到云端 · " + date + " · " + entries.length + " 只");
+            } else {
+              await write(record, selectedImage);
+              records = records.filter(item => item.date !== date).concat(record);
+              message("已保存 " + date + " 的本机截图记录。");
+            }
+            savedImage = file;
             selectedImage = null;
             fileInput.value = "";
             showImage(savedImage);
             refreshView();
-            message(`已保存 ${date} 的截图记录。`);
           } catch (error) {
-            message(error?.name === "QuotaExceededError" ? "浏览器存储空间不足，截图未保存。" : "暂时无法保存记录，请重试。", true);
+            message(error?.name === "QuotaExceededError" ? "浏览器存储空间不足，截图未保存。" :
+              (error?.message || "暂时无法保存记录，请重试。"), true);
           } finally {
             busy = false;
-            save.disabled = dateInput.disabled = fileInput.disabled = false;
+            save.disabled = dateInput.disabled = fileInput.disabled = cloudSignOut.disabled = false;
+          }
+        }
+
+        form.addEventListener("submit", event => {
+          event.preventDefault();
+          if (scanning) {
+            message("正在识别所选截图，完成后可核对并保存。");
+            return;
+          }
+          void saveBatch();
+        });
+
+        async function connectCloud() {
+          cloudConfigured = Boolean(window.GOLDEN_CHANNEL_CLOUD_CONFIG?.url);
+          if (!cloudConfigured) return;
+          cloudPanel.hidden = false;
+          save.textContent = "保存到云端";
+          recorder.querySelector(".recorder-note").textContent =
+            "上传后自动识别。日期和四只股票通过核对时自动同步到云端，其他情况可核对后保存。";
+          try {
+            cloud = window.GoldenChannelCloud.connect();
+            if (!cloud) throw new Error("云端配置未完成。");
+            cloudStatus.textContent = "正在读取云端记录…";
+            const session = await cloud.session();
+            cloudSignIn.hidden = Boolean(session);
+            cloudSignOut.hidden = !session;
+            if (!session?.allowed) {
+              cloudStatus.textContent = session ? "已登录，等待开通此账号的云端权限。" :
+                "登录后可在其他设备查看同一批记录。";
+              return;
+            }
+            cloudRecords = await cloud.list();
+            cloudUser = session.user;
+            cloudReady = true;
+            cloudStatus.textContent = "云端已连接 · " + cloudRecords.length + " 个批次";
+          } catch {
+            cloudStatus.textContent = "无法连接云端，请刷新后重试。本机已有记录仍可查看。";
+          }
+        }
+
+        cloudSignIn.addEventListener("submit", async event => {
+          event.preventDefault();
+          const button = event.submitter;
+          if (button) button.disabled = true;
+          try {
+            await cloud.signIn(document.querySelector("#cloudEmail").value.trim());
+            cloudStatus.textContent = "请在这台设备打开邮件里的登录链接。";
+          } catch {
+            cloudStatus.textContent = "登录邮件发送失败，请核对邮箱或稍后重试。";
+          } finally {
+            if (button) button.disabled = false;
+          }
+        });
+        cloudSignOut.addEventListener("click", async () => {
+          if (busy) return;
+          try {
+            await cloud.signOut();
+            location.reload();
+          } catch {
+            cloudStatus.textContent = "退出失败，请重试。";
+          }
+        });
+        cloudImport.addEventListener("click", async () => {
+          if (!cloudReady || busy || scanning) return;
+          const pending = records.filter(record => record.rows.length &&
+            !cloudRecords.some(item => item.date === record.date));
+          busy = true;
+          cloudImport.disabled = fileInput.disabled = dateInput.disabled = save.disabled = cloudSignOut.disabled = true;
+          let saved = 0;
+          const skipped = [];
+          try {
+            for (const record of pending) {
+              try {
+                const file = await read("images", record.date);
+                if (!file) throw new Error("缺少截图");
+                cloudRecords.push(await cloud.save({ ...record, rows: record.rows.map(withSecurityCode) }, file, cloudUser));
+                saved += 1;
+              } catch {
+                skipped.push(record.date);
+              }
+            }
+            refreshView();
+            cloudStatus.textContent = "已同步 " + saved + " 批" +
+              (skipped.length ? "。未同步日期：" + skipped.join("、") : "") + "。";
+          } finally {
+            busy = false;
+            cloudImport.disabled = fileInput.disabled = dateInput.disabled = save.disabled = cloudSignOut.disabled = false;
           }
         });
 
@@ -983,6 +1275,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
             database = request.result;
             try {
               records = await read("records");
+              await connectCloud();
               refreshView();
               dateInput.disabled = fileInput.disabled = false;
               await selectDate();
@@ -1004,7 +1297,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
       renderToday();
       updateSummary();
       render();
-      initializeRecorder();
+      document.addEventListener("DOMContentLoaded", initializeRecorder, { once: true });
     })();
   </script>
 </body>
