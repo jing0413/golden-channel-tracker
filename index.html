@@ -72,8 +72,6 @@
     #refreshPrices:disabled { opacity:.6; cursor:wait; }
     .market-price { margin-top:10px; font-size:1.28rem; font-weight:750; font-variant-numeric:tabular-nums; }
     .market-price small { display:inline-block; font-weight:500; margin-left:7px; }
-    .price-cell small { display:block; color:var(--muted); font-size:.72rem; }
-    .price-cell b { white-space:nowrap; }
     .history-item b { font-size:.83rem; }
     .table-wrap th, .table-wrap td:not([colspan]) { white-space:nowrap; }
     .history-item { flex:0 0 auto; }
@@ -229,6 +227,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version": 1, "signals": [{"symbol": "00006
       let currentFilter = "all";
       let query = "";
 
+      const checkpoints = [1, 2, 3, 5, 10];
       const checkpoint = (row, day) => (row.observations || []).find(item => item.session === day)?.return_pct ?? null;
       const isPending = row => ["base_price_missing","base_price_mismatch","gap"].includes(row.status);
       const pctClass = value => value == null ? "pending" : Number(value) > 0 ? "up" : Number(value) < 0 ? "down" : "flat";
@@ -458,15 +457,14 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version": 1, "signals": [{"symbol": "00006
         const latestRow = row.observations?.at(-1);
         const open = expanded.has(keyOf(row));
         const progress = (row.observations || []).length;
-        const cells = [1,5,10,20].map(day => `<td class="pct ${pctClass(checkpoint(row, day))}">${pctText(checkpoint(row, day))}</td>`).join("");
+        const cells = checkpoints.map(day => `<td class="pct ${pctClass(checkpoint(row, day))}">${pctText(checkpoint(row, day))}</td>`).join("");
         return `<tr class="signal-row" tabindex="0" role="button" aria-expanded="${open}" data-key="${escapeHtml(keyOf(row))}" data-detail="detail-${index}">
           <td><div class="stock"><span class="ticker-mark"></span><div><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.symbol || "代码待补")} · D0 ¥${escapeHtml(row.screenshot_close)}</small></div></div></td>
           <td class="progress-cell"><div class="progress-text">${progress}/20</div><div class="bar"><span style="width:${Math.min(progress/20*100,100)}%"></span></div></td>
-          <td class="price-cell"><b>${cash(point?.close)}</b><small>${point?.date || "—"}</small></td>
           <td class="pct ${pctClass(point?.change)}">${pctText(point?.change)}</td>
           <td class="pct ${pctClass(latestRow?.return_pct)}">${pctText(latestRow?.return_pct)}</td>
           ${cells}<td><span class="status">${statusText(row)}</span></td>
-        </tr><tr class="detail-row"><td colspan="10"><div class="detail${open ? " open" : ""}" id="detail-${index}"><div class="history">${detailHtml(row)}</div></div></td></tr>`;
+        </tr><tr class="detail-row"><td colspan="${5 + checkpoints.length}"><div class="detail${open ? " open" : ""}" id="detail-${index}"><div class="history">${detailHtml(row)}</div></div></td></tr>`;
       }
 
       function render() {
@@ -481,7 +479,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version": 1, "signals": [{"symbol": "00006
           const rows = grouped[date];
           const valid = rows.map(lastPoint).filter(p=>p?.close);
           return `<article class="cohort"><div class="cohort-head"><div><div class="cohort-date">${escapeHtml(date)}</div><div class="cohort-meta">${rows.length} 只 · 独立批次</div></div><div class="cohort-meta">${valid.length ? `最近有效行情 ${valid.map(item=>item.date).sort().at(-1)}` : "等待行情"}</div></div>
-            <div class="table-wrap"><table><thead><tr><th>股票 / D0</th><th>进度</th><th>收盘价 / 日期</th><th>日涨跌</th><th>累计涨跌</th><th>D1</th><th>D5</th><th>D10</th><th>D20</th><th>状态</th></tr></thead><tbody>${rows.map((row, i) => rowHtml(row, `${date}-${i}`)).join("")}</tbody></table></div></article>`;
+            <div class="table-wrap"><table><thead><tr><th>股票 / D0</th><th>进度</th><th>日涨跌</th><th>累计涨跌</th>${checkpoints.map(day => `<th>D${day}</th>`).join("")}<th>状态</th></tr></thead><tbody>${rows.map((row, i) => rowHtml(row, `${date}-${i}`)).join("")}</tbody></table></div></article>`;
         }).join("");
         document.querySelector("#empty").style.display = filtered.length ? "none" : "block";
         root.querySelectorAll(".signal-row").forEach(row => {
