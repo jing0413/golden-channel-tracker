@@ -1,1 +1,125 @@
-{"schema_version":1,"signals":[]}
+{
+  "schema_version": 1,
+  "signals": [
+    {
+      "symbol": "000062.SZ",
+      "name": "深圳华强",
+      "screenshot_close": "29.34",
+      "screenshot_daily_pct": "10.01",
+      "signal_date": "2026-12-07",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "002086.SZ",
+      "name": "东方海洋",
+      "screenshot_close": "5.31",
+      "screenshot_daily_pct": "8.15",
+      "signal_date": "2026-12-07",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "601825.SH",
+      "name": "沪农商行",
+      "screenshot_close": "9.81",
+      "screenshot_daily_pct": "0.00",
+      "signal_date": "2026-12-07",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "603199.SH",
+      "name": "九华旅游",
+      "screenshot_close": "35.21",
+      "screenshot_daily_pct": "3.65",
+      "signal_date": "2026-12-07",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "002855.SZ",
+      "name": "捷荣技术",
+      "screenshot_close": "14.42",
+      "screenshot_daily_pct": "9.99",
+      "signal_date": "2026-12-08",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "600356.SH",
+      "name": "恒丰纸业",
+      "screenshot_close": "10.72",
+      "screenshot_daily_pct": "1.32",
+      "signal_date": "2026-12-08",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "600887.SH",
+      "name": "伊利股份",
+      "screenshot_close": "34.60",
+      "screenshot_daily_pct": "-1.00",
+      "signal_date": "2026-12-08",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "605222.SH",
+      "name": "起帆电缆",
+      "screenshot_close": "21.15",
+      "screenshot_daily_pct": "7.14",
+      "signal_date": "2026-12-08",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "601118.SH",
+      "name": "海南橡胶",
+      "screenshot_close": "5.81",
+      "screenshot_daily_pct": "0.69",
+      "signal_date": "2026-12-11",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "000700.SZ",
+      "name": "模塑科技",
+      "screenshot_close": "16.92",
+      "screenshot_daily_pct": "-0.82",
+      "signal_date": "2026-12-11",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "605008.SH",
+      "name": "长鸿高科",
+      "screenshot_close": "13.42",
+      "screenshot_daily_pct": "1.28",
+      "signal_date": "2026-12-11",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "600162.SH",
+      "name": "香江控股",
+      "screenshot_close": "3.73",
+      "screenshot_daily_pct": "0.27",
+      "signal_date": "2026-12-11",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    }
+  ]
+}
