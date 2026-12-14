@@ -1,0 +1,52 @@
+name: Daily A-share closes
+on:
+  schedule:
+    - cron: '30 7,9 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - public-signals.json
+      - update_market.py
+      - .github/workflows/market.yml
+concurrency:
+  group: golden-channel-closes
+  cancel-in-progress: false
+permissions:
+  contents: write
+  pages: write
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Fetch and validate daily bars
+        run: |
+          python3 update_market.py || { sleep 30; python3 update_market.py; }
+      - name: Save the verified snapshot
+        id: snapshot
+        run: |
+          git add -- market-data.json
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "Update daily closes $(date -u +%F)"
+            git push origin HEAD:main
+            echo "changed=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish a new or previously missed snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANGED: ${{ steps.snapshot.outputs.changed }}
+        run: |
+          if [ "$CHANGED" != yes ] && [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
+            if curl -fsSL --max-time 30 "https://jing0413.github.io/golden-channel-tracker/market-data.json?t=$GITHUB_RUN_ID" | cmp -s - market-data.json; then
+              echo 'Pages already has the current snapshot.'
+              exit 0
+            fi
+          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" || { sleep 30; gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"; }
