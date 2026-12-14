@@ -172,7 +172,7 @@
     </header>
 
     <section class="market section-card" aria-label="收盘行情">
-      <div><strong id="quoteStatus" role="status">腾讯财经 · 正在核对收盘日</strong>
+      <div><strong id="quoteStatus" role="status">正在读取收盘行情</strong>
         <p id="feedStatus" role="status">正在核对最新公开名单…</p></div>
       <button id="refreshPrices" type="button" disabled>刷新行情</button>
     </section>
@@ -206,18 +206,12 @@
 
     <section id="cohorts" class="cohorts" aria-live="polite"></section>
     <div id="empty" class="empty">没有符合当前筛选条件的记录。</div>
-    <p class="notice">数据来自腾讯财经日线。北京时间 15:15 后检查当日收盘数据，休市日显示最近交易日。股价为未复权收盘价，日涨跌取自行情源。累计涨跌幅按各日后复权收盘价相对入选日计算，D20 后停止更新。以上证指数交易日计数，缺价以 — 标示。仅供跟踪，不代表实际可成交收益或投资建议。</p>
+    <p class="notice">北京时间每天 15:30 更新、17:30 补查，实际发布时间以后台任务完成为准。收盘价为未复权价格。每条记录的累计涨跌幅均以同一行情源的入选日后复权收盘价为基准，D20 后停止更新。以上证指数交易日计数，缺价以 — 标示。仅供跟踪，不代表实际可成交收益或投资建议。</p>
   </main>
 
   <script>
-// Use the Supabase project URL and publishable key from the project's Connect
-// panel. The publishable key is intended for browsers; keep admin keys private.
-window.GOLDEN_CHANNEL_CLOUD_CONFIG = {
-  url: "https://cvsagwhdlsonplhallnt.supabase.co",
-  publishableKey: "sb_publishable_hdInWrBpreuygGfl3F1g9w_V67chkPA",
-};
-window.GC_CLOSES = {"days":["2026-12-07","2026-12-08","2026-12-09","2026-12-10","2026-12-11"],"prices":{"000062.SZ":{"2026-12-07":[29.34,206.079,null],"2026-12-08":[28.5,200.727,null],"2026-12-09":[25.65,182.569,null],"2026-12-10":[24.99,178.364,null],"2026-12-11":[23.2,166.959,-7.16]},"002086.SZ":{"2026-12-07":[5.31,21.912,null],"2026-12-08":[5.84,24.032,null],"2026-12-09":[6.19,25.432,null],"2026-12-10":[6.64,27.232,null],"2026-12-11":[5.98,24.592,-9.94]},"601825.SH":{"2026-12-07":[9.81,12.208,null],"2026-12-08":[9.71,12.108,null],"2026-12-09":[9.77,12.168,null],"2026-12-10":[9.78,12.178,null],"2026-12-11":[9.66,12.058,-1.23]},"603199.SH":{"2026-12-07":[35.21,38.7,null],"2026-12-08":[35.45,38.94,null],"2026-12-09":[36.76,40.25,null],"2026-12-10":[37.96,41.45,null],"2026-12-11":[37.62,41.11,-0.9]},"002855.SZ":{"2026-12-08":[14.42,14.63,null],"2026-12-09":[14.14,14.35,null],"2026-12-10":[14.34,14.55,null],"2026-12-11":[12.91,13.12,-9.97]},"600356.SH":{"2026-12-08":[10.72,21.666,null],"2026-12-09":[10.4,21.155,null],"2026-12-10":[11.11,22.289,null],"2026-12-11":[12.22,24.06,9.99]},"600887.SH":{"2026-12-08":[34.6,2749.268,null],"2026-12-09":[34.41,2737.755,null],"2026-12-10":[34.55,2746.238,null],"2026-12-11":[34.7,2755.328,0.43]},"605222.SH":{"2026-12-08":[21.15,21.886,null],"2026-12-09":[21.01,21.746,null],"2026-12-10":[21.11,21.846,null],"2026-12-11":[20.78,21.516,-1.56]},"601118.SH":{"2026-12-11":[5.81,6.105,0.69]},"000700.SZ":{"2026-12-11":[16.92,229.871,-0.82]},"605008.SH":{"2026-12-11":[13.42,19.47,1.28]},"600162.SH":{"2026-12-11":[3.73,30.358,0.27]}}};
-window.GOLDEN_CHANNEL_DATA = {"schema_version": 1, "signals": [{"symbol": "000062.SZ", "name": "深圳华强", "screenshot_close": "29.34", "screenshot_daily_pct": "10.01", "signal_date": "2026-12-07", "status": "tracking", "observations": [], "quality_flags": []}, {"symbol": "002086.SZ", "name": "东方海洋", "screenshot_close": "5.31", "screenshot_daily_pct": "8.15", "signal_date": "2026-12-07", "status": "tracking", "observations": [], "quality_flags": []}, {"symbol": "601825.SH", "name": "沪农商行", "screenshot_close": "9.81", "screenshot_daily_pct": "0.00", "signal_date": "2026-12-07", "status": "tracking", "observations": [], "quality_flags": []}, {"symbol": "603199.SH", "name": "九华旅游", "screenshot_close": "35.21", "screenshot_daily_pct": "3.65", "signal_date": "2026-12-07", "status": "tracking", "observations": [], "quality_flags": []}, {"symbol": "002855.SZ", "name": "捷荣技术", "screenshot_close": "14.42", "screenshot_daily_pct": "9.99", "signal_date": "2026-12-08", "status": "tracking", "observations": [], "quality_flags": []}, {"symbol": "600356.SH", "name": "恒丰纸业", "screenshot_close": "10.72", "screenshot_daily_pct": "1.32", "signal_date": "2026-12-08", "status": "tracking", "observations": [], "quality_flags": []}, {"symbol": "600887.SH", "name": "伊利股份", "screenshot_close": "34.60", "screenshot_daily_pct": "-1.00", "signal_date": "2026-12-08", "status": "tracking", "observations": [], "quality_flags": []}, {"symbol": "605222.SH", "name": "起帆电缆", "screenshot_close": "21.15", "screenshot_daily_pct": "7.14", "signal_date": "2026-12-08", "status": "tracking", "observations": [], "quality_flags": []}, {"symbol": "601118.SH", "name": "海南橡胶", "screenshot_close": "5.81", "screenshot_daily_pct": "0.69", "signal_date": "2026-12-11", "status": "tracking", "observations": [], "quality_flags": []}, {"symbol": "000700.SZ", "name": "模塑科技", "screenshot_close": "16.92", "screenshot_daily_pct": "-0.82", "signal_date": "2026-12-11", "status": "tracking", "observations": [], "quality_flags": []}, {"symbol": "605008.SH", "name": "长鸿高科", "screenshot_close": "13.42", "screenshot_daily_pct": "1.28", "signal_date": "2026-12-11", "status": "tracking", "observations": [], "quality_flags": []}, {"symbol": "600162.SH", "name": "香江控股", "screenshot_close": "3.73", "screenshot_daily_pct": "0.27", "signal_date": "2026-12-11", "status": "tracking", "observations": [], "quality_flags": []}]};
+window.GC_CLOSES = {"as_of":"2026-12-14","days":["2026-12-07","2026-12-08","2026-12-09","2026-12-10","2026-12-11","2026-12-14"],"incomplete":[],"series":{"2026-12-07/000062.SZ":{"bars":{"2026-12-07":[29.34,206.08,10.01],"2026-12-08":[28.5,200.73,-2.86],"2026-12-09":[25.65,182.57,-10.0],"2026-12-10":[24.99,178.36,-2.57],"2026-12-11":[23.2,166.96,-7.16],"2026-12-14":[23.71,170.21,2.2]},"source":"eastmoney"},"2026-12-07/002086.SZ":{"bars":{"2026-12-07":[5.31,21.91,8.15],"2026-12-08":[5.84,24.03,9.98],"2026-12-09":[6.19,25.43,5.99],"2026-12-10":[6.64,27.23,7.27],"2026-12-11":[5.98,24.59,-9.94],"2026-12-14":[6.58,26.99,10.03]},"source":"eastmoney"},"2026-12-07/601825.SH":{"bars":{"2026-12-07":[9.81,12.21,0.0],"2026-12-08":[9.71,12.11,-1.02],"2026-12-09":[9.77,12.17,0.62],"2026-12-10":[9.78,12.18,0.1],"2026-12-11":[9.66,12.06,-1.23],"2026-12-14":[9.73,12.13,0.72]},"source":"eastmoney"},"2026-12-07/603199.SH":{"bars":{"2026-12-07":[35.21,38.7,3.65],"2026-12-08":[35.45,38.94,0.68],"2026-12-09":[36.76,40.25,3.7],"2026-12-10":[37.96,41.45,3.26],"2026-12-11":[37.62,41.11,-0.9],"2026-12-14":[37.23,40.72,-1.04]},"source":"eastmoney"},"2026-12-08/002855.SZ":{"bars":{"2026-12-08":[14.42,14.63,9.99],"2026-12-09":[14.14,14.35,-1.94],"2026-12-10":[14.34,14.55,1.41],"2026-12-11":[12.91,13.12,-9.97],"2026-12-14":[11.62,11.83,-9.99]},"source":"eastmoney"},"2026-12-08/600356.SH":{"bars":{"2026-12-08":[10.72,16.41,1.32],"2026-12-09":[10.4,16.03,-2.99],"2026-12-10":[11.11,16.88,6.83],"2026-12-11":[12.22,18.21,9.99],"2026-12-14":[12.95,19.09,5.97]},"source":"eastmoney"},"2026-12-08/600887.SH":{"bars":{"2026-12-08":[34.6,3255.1,-1.0],"2026-12-09":[34.41,3241.44,-0.55],"2026-12-10":[34.55,3251.51,0.41],"2026-12-11":[34.7,3262.29,0.43],"2026-12-14":[34.72,3263.73,0.06]},"source":"eastmoney"},"2026-12-08/605222.SH":{"bars":{"2026-12-08":[21.15,21.89,7.14],"2026-12-09":[21.01,21.75,-0.66],"2026-12-10":[21.11,21.85,0.48],"2026-12-11":[20.78,21.52,-1.56],"2026-12-14":[21.34,22.08,2.69]},"source":"eastmoney"},"2026-12-11/000700.SZ":{"bars":{"2026-12-11":[16.92,196.94,-0.82],"2026-12-14":[16.84,196.11,-0.47]},"source":"eastmoney"},"2026-12-11/600162.SH":{"bars":{"2026-12-11":[3.73,32.33,0.27],"2026-12-14":[3.64,31.69,-2.41]},"source":"eastmoney"},"2026-12-11/601118.SH":{"bars":{"2026-12-11":[5.81,6.1,0.69],"2026-12-14":[5.81,6.1,0.0]},"source":"eastmoney"},"2026-12-11/605008.SH":{"bars":{"2026-12-11":[13.42,19.47,1.28],"2026-12-14":[13.66,19.81,1.79]},"source":"eastmoney"},"2026-12-14/600073.SH":{"bars":{"2026-12-14":[5.31,14.4,1.72]},"source":"eastmoney"},"2026-12-14/600280.SH":{"bars":{"2026-12-14":[3.46,39.68,-3.62]},"source":"eastmoney"},"2026-12-14/600566.SH":{"bars":{"2026-12-14":[33.79,60.33,7.51]},"source":"eastmoney"},"2026-12-14/603500.SH":{"bars":{"2026-12-14":[12.28,38.08058374,2.33]},"source":"sina"}},"updated_at":"2026-12-14T21:55:17+08:00","version":1};
+window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ","name":"深圳华强","screenshot_close":"29.34","screenshot_daily_pct":"10.01","signal_date":"2026-12-07","status":"tracking","observations":[],"quality_flags":[]},{"symbol":"002086.SZ","name":"东方海洋","screenshot_close":"5.31","screenshot_daily_pct":"8.15","signal_date":"2026-12-07","status":"tracking","observations":[],"quality_flags":[]},{"symbol":"601825.SH","name":"沪农商行","screenshot_close":"9.81","screenshot_daily_pct":"0.00","signal_date":"2026-12-07","status":"tracking","observations":[],"quality_flags":[]},{"symbol":"603199.SH","name":"九华旅游","screenshot_close":"35.21","screenshot_daily_pct":"3.65","signal_date":"2026-12-07","status":"tracking","observations":[],"quality_flags":[]},{"symbol":"002855.SZ","name":"捷荣技术","screenshot_close":"14.42","screenshot_daily_pct":"9.99","signal_date":"2026-12-08","status":"tracking","observations":[],"quality_flags":[]},{"symbol":"600356.SH","name":"恒丰纸业","screenshot_close":"10.72","screenshot_daily_pct":"1.32","signal_date":"2026-12-08","status":"tracking","observations":[],"quality_flags":[]},{"symbol":"600887.SH","name":"伊利股份","screenshot_close":"34.60","screenshot_daily_pct":"-1.00","signal_date":"2026-12-08","status":"tracking","observations":[],"quality_flags":[]},{"symbol":"605222.SH","name":"起帆电缆","screenshot_close":"21.15","screenshot_daily_pct":"7.14","signal_date":"2026-12-08","status":"tracking","observations":[],"quality_flags":[]},{"symbol":"601118.SH","name":"海南橡胶","screenshot_close":"5.81","screenshot_daily_pct":"0.69","signal_date":"2026-12-11","status":"tracking","observations":[],"quality_flags":[]},{"symbol":"000700.SZ","name":"模塑科技","screenshot_close":"16.92","screenshot_daily_pct":"-0.82","signal_date":"2026-12-11","status":"tracking","observations":[],"quality_flags":[]},{"symbol":"605008.SH","name":"长鸿高科","screenshot_close":"13.42","screenshot_daily_pct":"1.28","signal_date":"2026-12-11","status":"tracking","observations":[],"quality_flags":[]},{"symbol":"600162.SH","name":"香江控股","screenshot_close":"3.73","screenshot_daily_pct":"0.27","signal_date":"2026-12-11","status":"tracking","observations":[],"quality_flags":[]},{"symbol":"600280.SH","name":"中央商场","screenshot_close":"3.46","screenshot_daily_pct":"-3.62","signal_date":"2026-12-14","status":"tracking","observations":[],"quality_flags":[]},{"symbol":"600566.SH","name":"济川药业","screenshot_close":"33.79","screenshot_daily_pct":"7.51","signal_date":"2026-12-14","status":"tracking","observations":[],"quality_flags":[]},{"symbol":"600073.SH","name":"光明肉业","screenshot_close":"5.31","screenshot_daily_pct":"1.72","signal_date":"2026-12-14","status":"tracking","observations":[],"quality_flags":[]},{"symbol":"603500.SH","name":"祥和实业","screenshot_close":"12.28","screenshot_daily_pct":"2.33","signal_date":"2026-12-14","status":"tracking","observations":[],"quality_flags":[]}]};
 </script>
   <script>
     (() => {
@@ -235,42 +229,34 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version": 1, "signals": [{"symbol": "00006
       const statusText = row => row.status === "completed" ? "已完成" : row.status === "base_price_mismatch" ? "基准价待核" : isPending(row) ? "行情待更新" : row.observations?.length ? "跟踪中" : "等待 D1";
       const escapeHtml = value => String(value).replace(/[&<>'"]/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[char]));
 
-      // Archived end-of-day prices never need credentials. The first load also
-      // works offline from the embedded snapshot. Only missing days need fetching.
-      const market = window.GC_CLOSES;
+      let market = window.GC_CLOSES;
+      const sources = {eastmoney:"东方财富",tencent:"腾讯财经",sina:"新浪财经"};
       const refreshButton = document.querySelector("#refreshPrices");
       const quoteStatus = document.querySelector("#quoteStatus");
       const datePattern = /^\d{4}-\d{2}-\d{2}$/;
       const positive = v => Number.isFinite(v) && v > 0;
       const cash = v => positive(v) ? "¥" + v.toFixed(2) : "—";
-      const addDays = (date, n) => new Date(Date.parse(date + "T00:00:00Z") + n * 86400000).toISOString().slice(0,10);
       const keyOf = r => r.signal_date + "/" + r.symbol;
-      const tcode = sym => sym.slice(-2).toLowerCase() + sym.slice(0,6);
       const expanded = new Set();
       const validStock = r => /^\d{6}\.(SZ|SH|BJ)$/.test(r.symbol) && datePattern.test(r.signal_date);
-      function closedThrough(now = new Date()) {
-        const china = new Date(now.getTime() + 28800000);
-        const date = china.toISOString().slice(0,10);
-        return china.getUTCHours() * 60 + china.getUTCMinutes() < 915 ? addDays(date,-1) : date;
-      }
       function sessionsFor(date) {
         return market.days.filter(d => d > date).slice(0,20);
       }
-      function pricePoint(symbol,date) {
-        const point = market.prices[symbol]?.[date];
+      function pricePoint(row,date) {
+        const point = market.series[keyOf(row)]?.bars?.[date];
         if (!point || !positive(point[0]) || !positive(point[1])) return null;
         return {date, close:point[0], hfq_close:point[1], change:Number.isFinite(point[2]) ? point[2] : null};
       }
       function track(row) {
         if (!validStock(row)) return {...row,status:"base_price_missing"};
-        const base = pricePoint(row.symbol,row.signal_date);
+        const base = pricePoint(row,row.signal_date);
         const days = sessionsFor(row.signal_date);
         if (!base) return {...row,status:"base_price_missing",observations:[]};
         if (Math.abs(base.close - Number(row.screenshot_close)) >= 0.005 || !positive(+row.screenshot_close)) {
           return {...row,status:"base_price_mismatch",observations:[],base};
         }
         const observations = days.map((date,i) => {
-          const p = pricePoint(row.symbol,date);
+          const p = pricePoint(row,date);
           return {session:i+1,date,...p,return_pct:p ? (p.hfq_close/base.hfq_close-1)*100 : null};
         });
         const missing = observations.some(p=>p.return_pct == null);
@@ -278,129 +264,54 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version": 1, "signals": [{"symbol": "00006
       }
       const lastPoint = row => row.observations?.at(-1) ?? row.base;
       function hydrate() {
-        signals = mergeDates(feedRows,gitRows).map(track);
+        signals = publicRows.map(track);
         renderToday();
         updateSummary();
         render();
       }
-      const cacheKey = "golden-close-v1";
-      function restore() {
-        try {
-          const obj = JSON.parse(localStorage.getItem(cacheKey));
-          const end = closedThrough();
-          if (!obj || !Array.isArray(obj.days) || !obj.prices) return;
-          const valid = obj.days.filter(d=>datePattern.test(d) && d<=end && d>=market.days[0]);
-          market.days = Array.from(new Set([...market.days,...valid])).sort();
-          for (const [sym,quotes] of Object.entries(obj.prices)) {
-            if (!/^\d{6}\.(SH|SZ|BJ)$/.test(sym)) continue;
-            const data = market.prices[sym] ||= {};
-            for (const date of valid) {
-              const p = quotes[date];
-              if (datePattern.test(date) && Array.isArray(p) && positive(p[0]) && positive(p[1])) data[date]=p;
-            }
-          }
-        } catch {}
+      let publicRows = seedSignals;
+      let busy=false, lastCheck=0;
+      function summary(note) {
+        const missing = signals.filter(isPending).length;
+        const stamp = market.updated_at.slice(5,16).replace("T"," ");
+        quoteStatus.textContent = "收盘日 " + market.as_of + " · " + (missing ? missing + " 条待核对" : signals.length + " 条已核对") + (note ? " · " + note : "");
+        document.querySelector("#feedStatus").textContent =
+          "后台更新 15:30 / 17:30（北京时间） · 数据保存于 " + stamp + " · " +
+          [...new Set(Object.values(market.series).map(item=>sources[item.source]).filter(Boolean))].join("、");
       }
-
-      async function daily(code,begin,end,hfq=false) {
-        const url = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=" +
-          [code,"day",begin,end,500,hfq ? "hfq" : ""].join(",");
-        const resp = await fetch(url,{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(12000)});
-        if (!resp.ok) throw Error("HTTP "+resp.status);
-        const j = await resp.json();
-        const stock = j.data?.[code];
-        const bars = stock?.[hfq ? "hfqday" : "day"];
-        if (+j.code!==0 || !Array.isArray(bars)) throw Error("日线缺失");
-        const prices = new Map();
-        for (const bar of bars) {
-          const date=bar[0],close=Number(bar[2]);
-          if(datePattern.test(date) && date>=begin && date<=end && positive(close)) prices.set(date,close);
-        }
-        if (!prices.size) throw Error("无有效收盘价");
-        return {prices,quote:stock.qt?.[code]};
+      function verified(data) {
+        if(data.version!==1 || !Array.isArray(data.days) || !data.days.length ||
+           data.days.at(-1)!==data.as_of || data.as_of < market.as_of ||
+           !data.days.every((d,i)=>datePattern.test(d) && (!i || d>data.days[i-1])) ||
+           typeof data.updated_at!=="string" || !data.series || typeof data.series!=="object") return false;
+        if(data.as_of===market.as_of && data.updated_at<market.updated_at) return false;
+        return Object.values(data.series).every(v=>v && Object.hasOwn(sources,v.source) &&
+          v.bars && Object.entries(v.bars).every(([d,b])=>datePattern.test(d) && Array.isArray(b) &&
+          positive(b[0]) && positive(b[1]) && (b[2]===null || Number.isFinite(b[2]))));
       }
-      function syncStock(symbol,raw,adj,dates) {
-        const data = market.prices[symbol] ||= {};
-        const q = raw.quote;
-        let received = 0;
-        for (const d of dates) {
-          const close = raw.prices.get(d), hfq = adj.prices.get(d);
-          if (!positive(close) || !positive(hfq)) continue;
-          const same = q && q[2]===symbol.slice(0,6) && String(q[30]).slice(0,8)===d.replaceAll("-","") && Math.abs(+q[3]-close)<0.005;
-          const change = same && q[32]!=="" && Number.isFinite(+q[32]) ? +q[32] : data[d]?.[2] ?? null;
-          data[d]=[close,hfq,change];
-          received++;
-        }
-        return received;
+      async function getJSON(path) {
+        const res=await fetch(path+"?v="+Math.floor(Date.now()/1000),{cache:"no-store",signal:AbortSignal.timeout(10000)});
+        if(!res.ok) throw Error("读取失败");
+        return res.json();
       }
-      let working=false, checked="", lastAttempt=0;
-      async function refreshMarket(force=false) {
-        if (working) return;
-        working=true;
-        lastAttempt=Date.now();
+      async function refreshMarket(){
+        if(busy) return;
+        busy=true;
         refreshButton.disabled=true;
-        const end=closedThrough();
-        const start=market.days.at(-1);
-        let errors=0, total=0, success=0, done=0;
-        const info = msg => quoteStatus.textContent = "腾讯财经 · 收盘日 " + market.days.at(-1) + " · "+msg;
-        info("核对交易日…");
+        lastCheck=Date.now();
+        summary("正在同步…");
         try {
-          // Use index sessions, not weekdays or individual stock bars.
-          let cursor = addDays(start,-9);
-          let latestIndex = "";
-          while(cursor<=end) {
-            const until = [end, addDays(cursor,360)].sort()[0];
-            const idx = await daily("sh000001",cursor,until);
-            const got = Array.from(idx.prices.keys()).sort();
-            latestIndex=got.at(-1);
-            if(latestIndex<start) throw Error("交易日数据滞后");
-            market.days=Array.from(new Set([...market.days,...got.filter(d=>d>start)])).sort();
-            cursor=addDays(until,1);
-          }
-          if(!latestIndex) throw Error("日历不可用");
-          const jobs = new Map();
-          for (const row of signals.filter(validStock)) {
-            const dates=[row.signal_date,...sessionsFor(row.signal_date)];
-            if (dates[0]>latestIndex) continue;
-            if ((!force || row.status==="completed") && dates.every(d=>pricePoint(row.symbol,d))) continue;
-            if (!jobs.has(row.symbol)) jobs.set(row.symbol,new Set());
-            for (const d of dates) jobs.get(row.symbol).add(d);
-          }
-          const queue = Array.from(jobs);
-          total=queue.length;
-          async function worker() {
-            while (queue.length) {
-              const [sym,days] = queue.shift();
-              const dates=Array.from(days).sort();
-              const code=tcode(sym);
-              try {
-                const [raw,adj]=await Promise.all([daily(code,dates[0],dates.at(-1)),daily(code,dates[0],dates.at(-1),true)]);
-                const received = syncStock(sym,raw,adj,dates);
-                if(received<dates.length) errors++;
-                if(received) success++;
-              } catch { errors++; }
-              info("更新收盘价 "+(++done)+" / "+total);
-            }
-          }
-          await Promise.all(Array.from({length:Math.min(3,total)},worker));
+          const [quotes,listing]=await Promise.allSettled([getJSON("./market-data.json"),getJSON("./public-signals.json")]);
+          const notes=[];
+          if(quotes.status==="fulfilled" && verified(quotes.value)) market=quotes.value;
+          else notes.push("行情同步失败，显示已保存数据");
+          if(listing.status==="fulfilled" && listing.value?.schema_version===1 && listing.value.signals?.length &&
+             listing.value.signals.every(validStock)) publicRows=listing.value.signals;
+          else notes.push("名单暂未同步");
           hydrate();
-          try { localStorage.setItem(cacheKey,JSON.stringify(market)); } catch {}
-          const pending=signals.filter(isPending).length;
-          info(errors || pending ? "部分行情待核对，缺价显示为 —" :
-            (total ? "已更新 "+success+" 只" : "已核对交易日") + " · "+new Date().toLocaleTimeString("zh-CN",{timeZone:"Asia/Shanghai",hour:"2-digit",minute:"2-digit"})+" 检查");
-          const day = new Date(end+"T00:00:00Z").getUTCDay();
-          const awaitingClose = day>0 && day<6 && latestIndex<end;
-          checked=errors || awaitingClose ? "" : end;
-        } catch {
-          hydrate();
-          info("暂时无法更新，显示已保存的行情");
-        } finally {
-          working=false;
-          refreshButton.disabled=false;
-        }
-      }
-      function checkAfterClose() {
-        if(!document.hidden && checked!==closedThrough() && Date.now()-lastAttempt>=900000) void refreshMarket();
+          summary(notes.join(" · "));
+        } catch {summary("同步异常，请稍后刷新");}
+        finally {busy=false;refreshButton.disabled=false;}
       }
 
       function renderToday() {
@@ -447,7 +358,8 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version": 1, "signals": [{"symbol": "00006
 
       function detailHtml(row) {
         const base = row.base;
-        const baseline = `<div class="history-item"><span>D0 · ${escapeHtml(row.signal_date)}</span><b>${cash(base?.close)}</b><span>入选日涨跌 ${pctText(row.screenshot_daily_pct)}</span></div>`;
+        const source = sources[market.series[keyOf(row)]?.source] || "暂无行情";
+        const baseline = `<div class="history-item"><span>D0 · ${escapeHtml(row.signal_date)}</span><b>${cash(base?.close)}</b><span>入选日涨跌 ${pctText(row.screenshot_daily_pct)}</span><span>${escapeHtml(source)}</span></div>`;
         if(isPending(row) && !row.observations.length) return baseline + '<div class="history-item">入选日行情待核对，暂不计算收益。</div>';
         return baseline + row.observations.map(item => `<div class="history-item"><span>D${item.session} · ${escapeHtml(item.date)}</span><b>${cash(item.close)}</b><strong class="${pctClass(item.return_pct)}">累计 ${pctText(item.return_pct)}</strong></div>`).join("");
       }
@@ -495,70 +407,20 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version": 1, "signals": [{"symbol": "00006
         });
       }
 
-      async function fetchPublicSignals(url = "./public-signals.json") {
-        const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000) });
-        if (!response.ok) throw new Error("公开数据暂时无法读取。");
-        const data = await response.json();
-        if (data.schema_version !== 1 || !Array.isArray(data.signals)) {
-          throw new Error("公开数据的格式无效。");
-        }
-        return data.signals;
-      }
-
-      let gitRows = seedSignals;
-      let feedRows = [];
-      let gitState = "loading", feedState = "loading";
-      function mergeDates(older, newer) {
-        const dates = new Set(newer.map(row => row.signal_date));
-        return older.filter(row => !dates.has(row.signal_date)).concat(newer);
-      }
-      function renderPublished() {
-        const dates = [...new Set(mergeDates(feedRows,gitRows).map(row => row.signal_date))].sort();
-        const status = [gitState,feedState].includes("loading") ? " · 正在检查更新" :
-          [gitState,feedState].includes("error") ? " · 部分更新未能获取，请刷新重试" : "";
-        document.querySelector("#feedStatus").textContent =
-          "公开名单 · " + dates.length + " 个入选日 · 最新 " + (dates.at(-1) || "暂无") + status;
-        hydrate();
-      }
-      async function fetchLiveFeed() {
-        const { url, publishableKey } = window.GOLDEN_CHANNEL_CLOUD_CONFIG;
-        const rows = [];
-        for (let offset = 0; ; offset += 200) {
-          const res = await fetch(url + "/rest/v1/rpc/golden_channel_public_feed?order=signal_date.desc&limit=200&offset=" + offset,
-            { headers: { apikey: publishableKey }, cache: "no-store", signal: AbortSignal.timeout(9000) });
-          if (!res.ok) throw new Error("无法读取最新名单");
-          const batches = await res.json();
-          for (const batch of batches) {
-            for (const row of batch.signals) rows.push({ ...row, signal_date: batch.signal_date,
-              status:"tracking", observations:[], quality_flags:[] });
-          }
-          if (batches.length < 200) return rows;
-        }
-      }
-
       document.querySelector("#searchInput").addEventListener("input", event => { query = event.target.value.trim().toLowerCase(); render(); });
       document.querySelectorAll(".filter").forEach(button => button.addEventListener("click", () => {
         document.querySelectorAll(".filter").forEach(item => item.classList.toggle("active", item === button));
         currentFilter = button.dataset.filter;
         render();
       }));
-      restore();
-      renderPublished();
-      refreshButton.addEventListener("click",()=>refreshMarket(true));
-      Promise.allSettled([
-        fetchPublicSignals().then(rows => {
-          gitRows=mergeDates(seedSignals,rows);
-          gitState="ok";
-        }).catch(()=>{gitState="error";}).finally(renderPublished),
-        fetchLiveFeed().then(rows => {
-          feedRows=rows;
-          feedState="ok";
-        }).catch(()=>{feedState="error";}).finally(renderPublished)
-      ]).then(()=>{
-        void refreshMarket();
-        document.addEventListener("visibilitychange",checkAfterClose);
-        setInterval(checkAfterClose, 300000);
-      });
+      hydrate();
+      refreshButton.addEventListener("click", refreshMarket);
+      void refreshMarket();
+      function onVisible() {
+        if(!document.hidden && Date.now()-lastCheck>240000) void refreshMarket();
+      }
+      setInterval(onVisible,300000);
+      document.addEventListener("visibilitychange",onVisible);
     })();
   </script>
 </body>
