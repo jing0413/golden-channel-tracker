@@ -120,6 +120,46 @@
       "status": "tracking",
       "observations": [],
       "quality_flags": []
+    },
+    {
+      "symbol": "600280.SH",
+      "name": "中央商场",
+      "screenshot_close": "3.46",
+      "screenshot_daily_pct": "-3.62",
+      "signal_date": "2026-12-14",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "600566.SH",
+      "name": "济川药业",
+      "screenshot_close": "33.79",
+      "screenshot_daily_pct": "7.51",
+      "signal_date": "2026-12-14",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "600073.SH",
+      "name": "光明肉业",
+      "screenshot_close": "5.31",
+      "screenshot_daily_pct": "1.72",
+      "signal_date": "2026-12-14",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "603500.SH",
+      "name": "祥和实业",
+      "screenshot_close": "12.28",
+      "screenshot_daily_pct": "2.33",
+      "signal_date": "2026-12-14",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
     }
   ]
 }
