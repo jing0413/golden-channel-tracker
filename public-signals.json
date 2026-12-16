@@ -160,6 +160,46 @@
       "status": "tracking",
       "observations": [],
       "quality_flags": []
+    },
+    {
+      "symbol": "600467.SH",
+      "name": "好当家",
+      "screenshot_close": "3.73",
+      "screenshot_daily_pct": "-8.85",
+      "signal_date": "2026-12-15",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "600360.SH",
+      "name": "华微电子",
+      "screenshot_close": "10.25",
+      "screenshot_daily_pct": "-1.56",
+      "signal_date": "2026-12-15",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "603360.SH",
+      "name": "百傲化学",
+      "screenshot_close": "11.48",
+      "screenshot_daily_pct": "2.79",
+      "signal_date": "2026-12-15",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "600126.SH",
+      "name": "杭钢股份",
+      "screenshot_close": "5.97",
+      "screenshot_daily_pct": "-6.37",
+      "signal_date": "2026-12-15",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
     }
   ]
 }
