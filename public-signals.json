@@ -204,6 +204,46 @@
       "observations": [],
       "quality_flags": [],
       "screenshot_display_pct": "-6.37"
+    },
+    {
+      "symbol": "603073.SH",
+      "name": "彩蝶实业",
+      "screenshot_close": "18.19",
+      "screenshot_daily_pct": "2.08",
+      "signal_date": "2026-12-16",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "601898.SH",
+      "name": "中煤能源",
+      "screenshot_close": "14.10",
+      "screenshot_daily_pct": "1.66",
+      "signal_date": "2026-12-16",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "002222.SZ",
+      "name": "福晶科技",
+      "screenshot_close": "54.66",
+      "screenshot_daily_pct": "-1.55",
+      "signal_date": "2026-12-16",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "000429.SZ",
+      "name": "粤高速A",
+      "screenshot_close": "14.06",
+      "screenshot_daily_pct": "-1.75",
+      "signal_date": "2026-12-16",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
     }
   ]
 }
