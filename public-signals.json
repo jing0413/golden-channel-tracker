@@ -249,41 +249,45 @@
       "symbol": "603926.SH",
       "name": "铁流股份",
       "screenshot_close": "26.02",
-      "screenshot_daily_pct": "-2.23",
+      "screenshot_daily_pct": "2.85",
       "signal_date": "2026-12-17",
       "status": "tracking",
       "observations": [],
-      "quality_flags": []
+      "quality_flags": [],
+      "screenshot_display_pct": "-2.23"
     },
     {
       "symbol": "000026.SZ",
       "name": "飞亚达",
       "screenshot_close": "27.76",
-      "screenshot_daily_pct": "0.00",
+      "screenshot_daily_pct": "2.32",
       "signal_date": "2026-12-17",
       "status": "tracking",
       "observations": [],
-      "quality_flags": []
+      "quality_flags": [],
+      "screenshot_display_pct": "0.00"
     },
     {
       "symbol": "603051.SH",
       "name": "鹿山新材",
       "screenshot_close": "32.34",
-      "screenshot_daily_pct": "6.65",
+      "screenshot_daily_pct": "10.00",
       "signal_date": "2026-12-17",
       "status": "tracking",
       "observations": [],
-      "quality_flags": []
+      "quality_flags": [],
+      "screenshot_display_pct": "6.65"
     },
     {
       "symbol": "603071.SH",
       "name": "物产环能",
       "screenshot_close": "12.26",
-      "screenshot_daily_pct": "-0.08",
+      "screenshot_daily_pct": "-0.41",
       "signal_date": "2026-12-17",
       "status": "tracking",
       "observations": [],
-      "quality_flags": []
+      "quality_flags": [],
+      "screenshot_display_pct": "-0.08"
     }
   ]
 }
