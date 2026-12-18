@@ -288,6 +288,46 @@
       "observations": [],
       "quality_flags": [],
       "screenshot_display_pct": "-0.08"
+    },
+    {
+      "symbol": "002838.SZ",
+      "name": "道恩股份",
+      "screenshot_close": "23.32",
+      "screenshot_daily_pct": "-0.47",
+      "signal_date": "2026-12-18",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "603595.SH",
+      "name": "东尼电子",
+      "screenshot_close": "30.62",
+      "screenshot_daily_pct": "0.39",
+      "signal_date": "2026-12-18",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "603667.SH",
+      "name": "五洲新春",
+      "screenshot_close": "62.17",
+      "screenshot_daily_pct": "-3.33",
+      "signal_date": "2026-12-18",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "601665.SH",
+      "name": "齐鲁银行",
+      "screenshot_close": "6.88",
+      "screenshot_daily_pct": "-0.86",
+      "signal_date": "2026-12-18",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
     }
   ]
 }
