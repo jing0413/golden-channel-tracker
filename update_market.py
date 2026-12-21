@@ -1,6 +1,7 @@
 """Build the end-of-day snapshot for Golden Channel. No API keys needed."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
 import json
 import math
 import os
@@ -13,6 +14,7 @@ import time
 CN = timezone(timedelta(hours=8))
 FILE = Path('market-data.json')
 INDEX = '000001.SH'
+MA_PERIODS = (5, 10, 20, 30, 60)
 
 
 @lru_cache(maxsize=512)
@@ -128,20 +130,46 @@ def calendar(begin, end, known):
     return sorted(dates)
 
 
+def moving_averages(raw, adjusted, dates):
+    wanted = set(dates)
+    sessions = sorted(set(raw) | set(adjusted) | wanted)
+    averages = {}
+    for count, day in enumerate(sessions, 1):
+        if day not in wanted or day not in raw or day not in adjusted:
+            continue
+        values = []
+        for period in MA_PERIODS:
+            window = sessions[max(0, count-period):count]
+            if len(window) < period or any(session not in raw or session not in adjusted for session in window):
+                values.append(None)
+                continue
+            total = sum(Decimal(str(adjusted[session])) for session in window)
+            values.append(float(total * Decimal(str(raw[day])) / (period * Decimal(str(adjusted[day])))))
+        averages[day] = values
+    return averages
+
+
+def has_averages(entry, dates):
+    averages = entry.get('ma', {})
+    return all(day in averages and None not in averages[day] for day in dates)
+
+
 def collect(task):
     sym, expected, rows, old = task
     first, last = expected[0], expected[-1]
+    begin = (date.fromisoformat(first) - timedelta(days=135)).isoformat()
     # Always take the full window from one provider. Never combine adjusted
     # price levels across providers or replace a better history with fewer days.
     choices = {}
     for name,provider in SOURCES:
         try:
-            raw,pct = provider(sym, first, last, False)
+            raw,pct = provider(sym, begin, last, False)
             if not raw:
                 raise ValueError('no raw prices')
-            adj,_ = provider(sym, first, last, True)
+            adj,_ = provider(sym, begin, last, True)
             choices[name] = (raw,pct,adj)
-            if all(d in raw and d in adj for d in expected) and last in pct and all(
+            if sum(day <= first and day in adj for day in raw) >= max(MA_PERIODS) and all(
+                    d in raw and d in adj for d in expected) and last in pct and all(
                     abs(raw[r['signal_date']]-float(r['screenshot_close']))<0.005 for r,_ in rows):
                 break
         except Exception as exc:
@@ -168,9 +196,13 @@ def collect(task):
             for d in bars:
                 if bars[d][2] is None and d in existing:
                     bars[d][2] = existing[d][2]
+            averages = moving_averages(raw, adj, dates)
+            keep_ma = has_averages(best, existing) and not has_averages({'ma':averages}, existing)
             if not existing or set(bars)!=set(existing) or name==previous.get('source') or existing.get(dates[-1],[0,0,None])[2] is None:
-                best = {'source':name,'bars':bars}
-            if len(bars)==len(dates) and bars[dates[-1]][2] is not None:
+                best = {**best, 'source':name, 'bars':bars}
+            if not keep_ma and not has_averages(best, dates):
+                best = {**best, 'ma':averages, 'ma_source':name}
+            if len(bars)==len(dates) and bars[dates[-1]][2] is not None and has_averages(best, dates):
                 break
         if best:
             result[key]=best
@@ -214,7 +246,7 @@ def update():
         if key in existing:
             series[key]=existing[key]
         bars = series.get(key,{}).get('bars',{})
-        if (len(dates)==21 and all(d in bars for d in dates) and
+        if (len(dates)==21 and all(d in bars for d in dates) and has_averages(existing[key], dates) and
                 abs(bars[d0][0]-float(row['screenshot_close']))<0.005 and bars[dates[-1]][2] is not None):
             continue
         if d0 in days:
@@ -241,7 +273,8 @@ def update():
         tmp=FILE.with_suffix('.tmp')
         tmp.write_text(json.dumps(output,ensure_ascii=False,sort_keys=True,indent=1,allow_nan=False)+'\n')
         tmp.replace(FILE)
-    summary=f"Close {days[-1]} | {len(wanted)-len(missing)}/{len(wanted)} complete | checked {stamp}"
+    ma_count = sum(has_averages(series.get(key, {}), dates) for key, dates in wanted.items())
+    summary=f"Close {days[-1]} | {len(wanted)-len(missing)}/{len(wanted)} complete | MA {ma_count}/{len(wanted)} | checked {stamp}"
     print(summary)
     if os.getenv('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:

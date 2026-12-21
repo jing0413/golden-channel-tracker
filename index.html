@@ -128,10 +128,23 @@
     .empty { display: none; padding: 44px 20px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 16px; }
     .notice { margin-top: 18px; color: var(--muted); font-size: .78rem; }
     .notice strong { color: #40516a; }
+    .exit-rules { padding: 12px 16px; margin: 16px 0; font-size: .9rem; }
+    .exit-rules summary { cursor: pointer; font-weight: 700; }
+    #exitCounts { display: inline-block; margin-left: 10px; color: #485d79; font-weight: 500; }
+    .exit-rules p { margin: 8px 0 0; color: #485d79; }
+    .exit-badge { display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: .86rem; font-weight: 650; background: #eff3f8; color: #415774; }
+    .exit-badge.hit { color: #a13023; background: #ffebe6; }
+    .exit-badge.review { color: #865200; background: #fff3d3; }
+    .exit-date { display: block; color: #556982; margin-top: 3px; font-size: .8rem; }
+    .exit-evidence { max-width: min(100%, 100vw - 78px); color: #354968; margin-bottom: 12px; font-size: .9rem; line-height: 1.65; white-space: normal; }
+    .exit-evidence strong { margin-right: 8px; }
+    .history-item.trigger { background: #fff5ef; border-color: #e6aca3; }
+    .cohort, .cohorts, .toolbar, .filters { min-width: 0; }
+    .filters { flex-wrap: wrap; }
     @media (max-width: 850px) {
       .summary { grid-template-columns: repeat(2, 1fr); }
       .toolbar { grid-template-columns: 1fr; }
-      .filters { width: max-content; }
+      .filters { width: fit-content; max-width: 100%; }
     }
     @media (max-width: 560px) {
       .shell { padding: 20px 14px 44px; }
@@ -191,6 +204,14 @@
       <article class="metric"><span class="metric-label">待更新</span><strong class="metric-value" id="pendingCount">—</strong><span class="metric-note">缺价时不沿用旧价</span></article>
     </section>
 
+    <details class="exit-rules section-card">
+      <summary>止损判定规则<span id="exitCounts"></span></summary>
+      <p><strong>收盘低于 MA20：</strong>当日收盘价严格低于当日 20 日均线即触发。盘中跌破后收回、收盘等于均线都不算。</p>
+      <p><strong>通道关闭：</strong>MA5 &gt; MA10 &gt; MA20 &gt; MA30 &gt; MA60 的排列被打破，任一相邻均线相等或逆序即关闭。仅间距缩小不算。</p>
+      <p>入选日 D0 为基准，D1 至 D20 逐日检查。任一条件满足即记一次，同日满足两项列出两个原因，反弹不撤销。此后继续跟踪原始表现，不模拟成交。</p>
+      <p>入选即视为通道已开启，不要求 D0 复算通过。均线用同一来源的后复权收盘价计算，折算到当日股价尺度，按未四舍五入的数值判断。缺少必要数据时标记待核。</p>
+    </details>
+
     <section class="toolbar" aria-label="筛选工具">
       <label class="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
@@ -201,6 +222,8 @@
         <button class="filter" data-filter="active">跟踪中</button>
         <button class="filter" data-filter="completed">已完成</button>
         <button class="filter" data-filter="pending">待更新</button>
+        <button class="filter" data-filter="hit">已触发止损</button>
+        <button class="filter" data-filter="review">止损待核</button>
       </div>
     </section>
 
@@ -263,8 +286,59 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
         return {...row,base,observations, status:missing ? "gap" : days.length === 20 ? "completed" : "tracking"};
       }
       const lastPoint = row => row.observations?.at(-1) ?? row.base;
+      const periods = [5, 10, 20, 30, 60];
+      function evaluateExit(row) {
+        if (!row.base || row.status === "base_price_mismatch") return {state:"review", label:"基准待核"};
+        if (!row.observations.length) return {state:"waiting", label:"等待 D1"};
+        const averages = market.series[keyOf(row)]?.ma;
+        let gap = false;
+        for (const point of row.observations) {
+          const values = averages?.[point.date];
+          if (!positive(point.close) || !Array.isArray(values)) {
+            gap = true;
+            continue;
+          }
+          const reasons = [];
+          if (positive(values[2]) && point.close < values[2]) reasons.push("收盘低于 MA20");
+          for (let index = 1; index < periods.length; index++) {
+            const short = values[index-1], long = values[index];
+            if (positive(short) && positive(long) && short <= long) {
+              reasons.push(`通道关闭（MA${periods[index-1]} ≤ MA${periods[index]}）`);
+              break;
+            }
+          }
+          if (reasons.length) return {state:"hit", label:"已触发", point, reasons, gap};
+          if (values.length !== periods.length || !values.every(positive)) gap = true;
+        }
+        return gap ? {state:"review", label:"数据待核"} : {state:"clear", label:"未触发"};
+      }
+
+      function exitBadge(row) {
+        return `<span class="exit-badge ${row.exit.state}">${row.exit.label}</span>`;
+      }
+
+      function exitEvidence(row) {
+        const result = row.exit;
+        const point = result.point || lastPoint(row);
+        const entry = market.series[keyOf(row)];
+        const values = entry?.ma?.[point?.date];
+        const headline = result.point
+          ? `${result.gap ? "已确认触发，首次日期待核" : "首次触发"} · D${point.session} · ${point.date}`
+          : result.label;
+        const explanation = result.reasons?.join("、") || ({
+          waiting:"入选日不判定，从下一交易日收盘开始检查。",
+          review:"基准价、收盘价或均线数据不全，暂不能排除触发。",
+          clear:`截至 D${point?.session}，收盘均不低于 MA20，五线保持严格多头排列。`
+        })[result.state];
+        const levels = Array.isArray(values) ? periods.map((period,index) =>
+          `MA${period} ${positive(values[index]) ? values[index].toFixed(4) : "—"}`).join(" · ") : "";
+        const evidence = levels ? `<br>${escapeHtml(point.date)} 收盘 ${cash(point.close)} · ${levels}（${sources[entry.ma_source] || "日线"}）` : "";
+        return `<div class="exit-evidence"><strong>止损：${escapeHtml(headline)}</strong>${explanation}${evidence}</div>`;
+      }
+
       function hydrate() {
         signals = publicRows.map(track);
+        for (const row of signals) row.exit = evaluateExit(row);
         renderToday();
         updateSummary();
         render();
@@ -331,6 +405,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
             <div class="market-price">${cash(point?.close)}<small>${point ? point.date.slice(5)+" 收盘" : "待更新"}</small></div>
             <div class="today-stock-foot"><span>D0 入选价</span><b>¥${escapeHtml(row.screenshot_close)}</b></div>
             <div class="today-stock-foot tracking"><span>${tracked ? `D${tracked.session} 累计涨跌` : "后续表现"}</span><b class="${pctClass(tracked?.return_pct)}">${tracked ? pctText(tracked.return_pct) : statusText(row)}</b></div>
+            <div class="today-stock-foot"><span>止损${row.exit.point ? ` · D${row.exit.point.session}` : ""}</span>${exitBadge(row)}</div>
           </article>`;
         }).join("") : '<div class="today-empty">暂无入选记录</div>';
       }
@@ -344,6 +419,8 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
         document.querySelector("#completedCount").textContent = completed;
         document.querySelector("#pendingCount").textContent = pending;
         document.querySelector("#dateCount").textContent = dates.size;
+        const countExit = state => signals.filter(row => row.exit.state === state).length;
+        document.querySelector("#exitCounts").textContent = `已触发 ${countExit("hit")} · 未触发 ${countExit("clear")} · 等待 D1 ${countExit("waiting")} · 待核 ${countExit("review")}`;
         document.querySelector("#updatedAt").textContent = [...dates].sort().at(-1) || "暂无记录";
       }
 
@@ -353,6 +430,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
         if (currentFilter === "completed") return row.status === "completed";
         if (currentFilter === "active") return row.status !== "completed";
         if (currentFilter === "pending") return isPending(row);
+        if (currentFilter === "hit" || currentFilter === "review") return row.exit.state === currentFilter;
         return true;
       }
 
@@ -361,7 +439,10 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
         const source = sources[market.series[keyOf(row)]?.source] || "暂无行情";
         const baseline = `<div class="history-item"><span>D0 · ${escapeHtml(row.signal_date)}</span><b>${cash(base?.close)}</b><span>入选日涨跌 ${pctText(row.screenshot_daily_pct)}</span><span>${escapeHtml(source)}</span></div>`;
         if(isPending(row) && !row.observations.length) return baseline + '<div class="history-item">入选日行情待核对，暂不计算收益。</div>';
-        return baseline + row.observations.map(item => `<div class="history-item"><span>D${item.session} · ${escapeHtml(item.date)}</span><b>${cash(item.close)}</b><strong class="${pctClass(item.return_pct)}">累计 ${pctText(item.return_pct)}</strong></div>`).join("");
+        return baseline + row.observations.map(item => {
+          const triggered = item === row.exit.point;
+          return `<div class="history-item${triggered ? " trigger" : ""}"><span>D${item.session} · ${escapeHtml(item.date)}</span><b>${cash(item.close)}</b><strong class="${pctClass(item.return_pct)}">累计 ${pctText(item.return_pct)}</strong>${triggered ? "<b>触发止损</b>" : ""}</div>`;
+        }).join("");
       }
 
       function rowHtml(row, index) {
@@ -369,14 +450,17 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
         const latestRow = row.observations?.at(-1);
         const open = expanded.has(keyOf(row));
         const progress = (row.observations || []).length;
+        const hit = row.exit.point;
+        const triggerDate = hit ? `<span class="exit-date">D${hit.session} · ${hit.date.slice(5)}${row.exit.gap ? "（待核首次）" : ""}</span>` : "";
         const cells = checkpoints.map(day => `<td class="pct ${pctClass(checkpoint(row, day))}">${pctText(checkpoint(row, day))}</td>`).join("");
         return `<tr class="signal-row" tabindex="0" role="button" aria-expanded="${open}" data-key="${escapeHtml(keyOf(row))}" data-detail="detail-${index}">
           <td><div class="stock"><span class="ticker-mark"></span><div><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.symbol || "代码待补")} · D0 ¥${escapeHtml(row.screenshot_close)}</small></div></div></td>
+          <td>${exitBadge(row)}${triggerDate}</td>
           <td class="progress-cell"><div class="progress-text">${progress}/20</div><div class="bar"><span style="width:${Math.min(progress/20*100,100)}%"></span></div></td>
           <td class="pct ${pctClass(point?.change)}">${pctText(point?.change)}</td>
           <td class="pct ${pctClass(latestRow?.return_pct)}">${pctText(latestRow?.return_pct)}</td>
           ${cells}<td><span class="status">${statusText(row)}</span></td>
-        </tr><tr class="detail-row"><td colspan="${5 + checkpoints.length}"><div class="detail${open ? " open" : ""}" id="detail-${index}"><div class="history">${detailHtml(row)}</div></div></td></tr>`;
+        </tr><tr class="detail-row"><td colspan="${6 + checkpoints.length}"><div class="detail${open ? " open" : ""}" id="detail-${index}">${exitEvidence(row)}<div class="history">${detailHtml(row)}</div></div></td></tr>`;
       }
 
       function render() {
@@ -391,7 +475,7 @@ window.GOLDEN_CHANNEL_DATA = {"schema_version":1,"signals":[{"symbol":"000062.SZ
           const rows = grouped[date];
           const valid = rows.map(lastPoint).filter(p=>p?.close);
           return `<article class="cohort"><div class="cohort-head"><div><div class="cohort-date">${escapeHtml(date)}</div><div class="cohort-meta">${rows.length} 只 · 独立批次</div></div><div class="cohort-meta">${valid.length ? `最近有效行情 ${valid.map(item=>item.date).sort().at(-1)}` : "等待行情"}</div></div>
-            <div class="table-wrap"><table><thead><tr><th>股票 / D0</th><th>进度</th><th>日涨跌</th><th>累计涨跌</th>${checkpoints.map(day => `<th>D${day}</th>`).join("")}<th>状态</th></tr></thead><tbody>${rows.map((row, i) => rowHtml(row, `${date}-${i}`)).join("")}</tbody></table></div></article>`;
+            <div class="table-wrap"><table><thead><tr><th>股票 / D0</th><th>止损信号</th><th>进度</th><th>日涨跌</th><th>累计涨跌</th>${checkpoints.map(day => `<th>D${day}</th>`).join("")}<th>状态</th></tr></thead><tbody>${rows.map((row, i) => rowHtml(row, `${date}-${i}`)).join("")}</tbody></table></div></article>`;
         }).join("");
         document.querySelector("#empty").style.display = filtered.length ? "none" : "block";
         root.querySelectorAll(".signal-row").forEach(row => {
