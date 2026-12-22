@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>黄金通道 2.0 · 策略复盘</title>
+<style>
+*{box-sizing:border-box}
+:root{--navy:#142f50;--muted:#566b81;--line:#e0e7ef;--gold:#f5c56e;--blue:#205891}
+body{margin:0;background:#f4f7fa;color:#162f4c;font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1160px,94%);margin:auto;padding-bottom:45px}
+header,.row,nav,.brand,.tabs{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+header{padding:24px 0 18px}
+.brand{font-size:20px;font-weight:750;gap:10px}
+.brand svg{background:var(--navy);border-radius:10px}
+small,.note,footer{font-size:13px;color:var(--muted)}
+nav{border-bottom:1px solid #cfd9e5;margin-bottom:20px;gap:26px}
+button,select{font:inherit;cursor:pointer;color:var(--blue);background:white;border:1px solid #cbd9e6;border-radius:8px;padding:6px 12px;font-weight:550}
+button:hover{background:#e9f0f8}
+button[aria-pressed=true]{color:white;background:var(--navy);border-color:var(--navy)}
+nav button,nav button[aria-pressed=true]{padding:10px 1px;border:none;border-bottom:3px solid transparent;background:none;border-radius:0;color:var(--muted)}
+nav button[aria-pressed=true]{color:var(--navy);border-color:#da9823;font-weight:750}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(21px,3.5vw,29px);letter-spacing:.01em}
+h2{font-size:19px}
+h3{font-size:16px}
+.hero{padding:23px 26px;border-radius:16px;color:white;background:linear-gradient(113deg,#142d4a,#214771)}
+.hero p{color:#dce7f5;margin-top:5px;font-size:14px}
+.hero label{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.hero select{max-width:100%;color:#17385b}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:20px;border-top:1px solid #ffffff30;padding-top:15px;gap:14px}
+.stats span{color:#dce7f5;font-size:13px}
+.stats strong{display:block;font-size:26px;line-height:1.35;color:white}
+.stats div:last-child strong{color:var(--gold)}
+article{padding:22px 25px;margin:16px 0;border:1px solid var(--line);background:white;border-radius:16px;box-shadow:0 5px 18px #1b385008;min-width:0}
+.note{margin-top:7px}
+.scroll{overflow:auto;margin-top:13px}
+table{width:100%;white-space:nowrap;font-size:14px;border-spacing:0;text-align:right}
+td,th{padding:12px 14px;border-bottom:1px solid var(--line)}
+th{font-weight:550;font-size:13px;color:var(--muted);background:#f3f6fa}
+td{background:white}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;font-weight:600}
+tr.chosen td{background:#fff7e7}
+td small{display:block;font-weight:400}
+tr:last-child td{border:none}
+.up{color:#bc3540}.down{color:#08755c}
+.tabs{gap:6px}
+.tabs button{font-size:13px}
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:16px}
+.grid article{margin:0}
+.detail{background:#f2f6fb;padding:15px 18px;border-radius:10px;margin-top:13px}
+.detail b{display:block;font-size:18px;margin:2px 0}
+.detail p{font-size:14px}
+svg.chart{display:block;width:100%;margin:10px 0}
+details{margin-top:15px;color:var(--muted);font-size:14px}
+summary{cursor:pointer;font-weight:600;color:var(--blue)}
+details p{padding-top:8px}
+footer{margin-top:20px}
+.simple #modules{display:none}
+.simple main{max-width:1040px}
+.simple .grid{grid-template-columns:1fr 1fr;margin-top:16px}
+.simple .stats{margin-top:12px;padding-top:12px}
+.simple .stats div:nth-child(2) strong,.simple .stats div:nth-child(3) strong{color:var(--gold)}
+.simple .stats div:last-child strong{color:white}
+.simple th,.simple td{padding:12px 9px}
+.simple td button{border:none;background:transparent;padding:0;text-align:left;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#acbfd4}
+.simple .chosen button{color:#7e4b00;text-decoration:none;font-weight:750}
+.simple .chosen td:first-child{box-shadow:inset 3px 0 #dc9f33}
+.simple td button:hover{text-decoration:underline}
+.simple .row small{padding:3px 8px;background:#edf3f9;border-radius:6px;color:var(--blue)}
+#quality>.scroll td:nth-child(2){color:var(--blue);font-weight:750}
+#quality>.scroll :is(td,th):last-child{text-align:left;white-space:normal;max-width:350px}
+#qualityDetails .scroll{max-height:420px}
+#qualityDetails th{position:sticky;top:0;z-index:1}
+#qualityDetails th:first-child{z-index:2}
+.more{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:16px;gap:8px}
+.more a,header a{font-size:14px;color:var(--blue);text-decoration:none;font-weight:600}
+.more a:hover,header a:hover{text-decoration:underline}
+.simple footer{margin-top:10px}
+@media(max-width:900px){.simple .grid{grid-template-columns:1fr}}
+@media(max-width:760px){
+main{width:94%}header{padding:16px 0;gap:5px}.brand{font-size:18px}
+nav{gap:0;justify-content:space-between;margin-bottom:13px}
+nav button{font-size:14px}
+article,.hero{padding:16px 14px}
+.stats{grid-template-columns:1fr 1fr}.stats strong{font-size:23px}
+.grid{grid-template-columns:1fr}.row{gap:9px}
+td,th{padding:10px 9px}table{font-size:13px}
+select{font-size:14px;max-width:100%}
+.simple th,.simple td{padding:10px 6px}
+.simple .grid{gap:12px;margin-top:12px}
+.simple header{justify-content:space-between}
+.simple .hero p{font-size:13px}
+.simple th,.simple td button{font-size:13px}
+.simple .stats{gap:8px}
+#quality>.scroll tr{display:grid;grid-template-columns:1.2fr 1fr 1.25fr 1fr 1fr;align-items:stretch}
+#quality>.scroll :is(td,th){display:grid;place-items:center;padding:7px 1px;text-align:center;white-space:normal;line-height:1.35;font-size:12px;border:none}
+#quality>.scroll th:last-child{display:none}
+#quality>.scroll td:last-child{display:block;grid-column:1/-1;max-width:none;color:var(--muted);padding:0 0 8px 4px}
+#quality>.scroll td:last-child::before{content:"达标个股　";font-weight:600}
+#quality>.scroll tbody tr+tr{border-top:1px solid var(--line)}
+}
+.brand span{font-size:13px;color:#83570b;background:#fbeac2;border-radius:6px;padding:3px 8px}
+header{padding:0;min-height:75px;margin-bottom:18px;border-bottom:1px solid #d5deea}
+.nav-links{border:none;align-self:stretch;margin:0;gap:26px}
+.nav-links a{display:flex;align-items:center;height:100%;color:var(--muted);border-bottom:3px solid transparent;padding:3px 3px 0;font-weight:650;font-size:15px}
+.nav-links a[aria-current]{border-color:#cc911e;color:var(--navy)}
+.nav-links a:hover{text-decoration:none;color:#956000}
+#simpleLink{display:inline-block;margin-bottom:12px}
+@media(max-width:760px){
+  header{gap:6px;padding:14px 0 0;margin-bottom:14px}
+  .nav-links{order:3;justify-content:flex-start;width:100%;gap:20px;height:44px}
+  #stamp{font-size:12px}
+}
+@media(max-width:400px){.brand span{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#142f51"/><path d="M6 21l8-9 6 4 10-10M6 29l8-9 6 4 10-10" fill="none" stroke="#f3bf51" stroke-width="2.6" stroke-linejoin="round"/></svg>黄金通道<span>2.0</span></div>
+<nav class="nav-links" aria-label="主导航"><a href="index.html">个股跟踪</a><a href="review.html" aria-current="page">策略复盘</a></nav>
+<small id="stamp" role="status">正在同步行情和名单…</small>
+</header>
+<nav id="modules" aria-label="复盘模块">
+<button data-view="quality">选股质量</button>
+<button data-view="entry">回调买入</button>
+<button data-view="stop">止损复核</button>
+<button data-view="profit">止盈对比</button>
+</nav>
+<section id="screen"></section>
+<footer>按日收盘数据复盘。各批次观察长度不同，最长跟踪至 D20。收盘信号不代表可按当日收盘价成交，未模拟交易费用、滑点和涨跌停限制。此处不计算实际交易胜率或资金净值。</footer>
+</main>
+<script src="snapshot.js"></script>
+<script src="analytics.js"></script>
+<script src="review.js?v=2"></script>
+</body>
+</html>
