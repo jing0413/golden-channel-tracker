@@ -368,6 +368,46 @@
       "status": "tracking",
       "observations": [],
       "quality_flags": []
+    },
+    {
+      "symbol": "002931.SZ",
+      "name": "锋龙股份",
+      "screenshot_close": "55.99",
+      "screenshot_daily_pct": "7.38",
+      "signal_date": "2026-12-22",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "002527.SZ",
+      "name": "新时达",
+      "screenshot_close": "11.28",
+      "screenshot_daily_pct": "1.44",
+      "signal_date": "2026-12-22",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "605289.SH",
+      "name": "罗曼股份",
+      "screenshot_close": "63.20",
+      "screenshot_daily_pct": "-6.84",
+      "signal_date": "2026-12-22",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "600066.SH",
+      "name": "宇通客车",
+      "screenshot_close": "33.40",
+      "screenshot_daily_pct": "3.92",
+      "signal_date": "2026-12-22",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
     }
   ]
 }
