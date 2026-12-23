@@ -408,6 +408,46 @@
       "status": "tracking",
       "observations": [],
       "quality_flags": []
+    },
+    {
+      "symbol": "605186.SH",
+      "name": "健麾信息",
+      "screenshot_close": "20.57",
+      "screenshot_daily_pct": "-3.38",
+      "signal_date": "2026-12-23",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "002544.SZ",
+      "name": "普天科技",
+      "screenshot_close": "14.25",
+      "screenshot_daily_pct": "-2.93",
+      "signal_date": "2026-12-23",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "002660.SZ",
+      "name": "茂硕电源",
+      "screenshot_close": "6.90",
+      "screenshot_daily_pct": "-5.74",
+      "signal_date": "2026-12-23",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "000739.SZ",
+      "name": "普洛药业",
+      "screenshot_close": "20.44",
+      "screenshot_daily_pct": "-1.02",
+      "signal_date": "2026-12-23",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
     }
   ]
 }
