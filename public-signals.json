@@ -448,6 +448,46 @@
       "status": "tracking",
       "observations": [],
       "quality_flags": []
+    },
+    {
+      "symbol": "002724.SZ",
+      "name": "海洋王",
+      "screenshot_close": "13.86",
+      "screenshot_daily_pct": "10.00",
+      "signal_date": "2026-12-24",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "603955.SH",
+      "name": "灵动股份",
+      "screenshot_close": "33.39",
+      "screenshot_daily_pct": "4.80",
+      "signal_date": "2026-12-24",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "001311.SZ",
+      "name": "多利科技",
+      "screenshot_close": "16.70",
+      "screenshot_daily_pct": "4.18",
+      "signal_date": "2026-12-24",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "002153.SZ",
+      "name": "石基信息",
+      "screenshot_close": "6.98",
+      "screenshot_daily_pct": "0.43",
+      "signal_date": "2026-12-24",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
     }
   ]
 }
