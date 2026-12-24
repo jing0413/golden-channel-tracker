@@ -85,6 +85,7 @@
       </div>
     </section>
 
+    <p id="followRule" class="scope" hidden>跟踪建议只看最近跟踪日的短期均线。MA5 ＞ MA10 ＞ MA20 时继续跟踪，否则暂停跟踪。原止损信号保留，行情仍记录至 D20。</p>
     <section id="cohorts" class="cohorts" aria-live="polite"></section>
     <div id="empty" class="empty">没有符合当前筛选条件的记录。</div>
     <p class="notice">北京时间每天 15:30 更新、17:30 补查，实际发布时间以后台任务完成为准。收盘价为未复权价格。每条记录的累计涨跌幅均以同一行情源的入选日后复权收盘价为基准，D20 后停止更新。以上证指数交易日计数，缺价以 — 标示。仅供跟踪，不代表实际可成交收益或投资建议。</p>
@@ -256,6 +257,17 @@
         }).join("");
       }
 
+      function followCell(row, point) {
+        const values = market.series[keyOf(row)]?.ma?.[point?.date];
+        const [ma5,ma10,ma20] = values || [];
+        if (!positive(point?.close) || ![ma5,ma10,ma20].every(positive)) {
+          return cell('<span class="exit-badge review">数据待核</span>',"缺少行情或均线");
+        }
+        const reason = ma5<=ma10 ? "MA5 ≤ MA10" : ma10<=ma20 ? "MA10 ≤ MA20" : "";
+        const suggestion = reason ? '<span class="exit-badge">暂停跟踪</span>' : '<span class="tag near">继续跟踪</span>';
+        return cell(suggestion,reason || "MA5 ＞ MA10 ＞ MA20");
+      }
+
       function rowHtml(row, index, columnCount) {
         const point = lastPoint(row);
         const latestRow = row.observations?.at(-1);
@@ -265,6 +277,7 @@
         const cells = checkpoints.map(day => `<td class="pct ${pctClass(checkpoint(row, day))}">${pctText(checkpoint(row, day))}</td>`).join("");
         return `<tr class="signal-row" tabindex="0" role="button" aria-expanded="${open}" data-key="${escapeHtml(keyOf(row))}" data-detail="detail-${index}">
           <td><div class="stock"><span class="ticker-mark"></span><div><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.symbol || "代码待补")} · D0 ¥${escapeHtml(row.screenshot_close)}</small></div></div></td>
+          ${currentFilter==="hit" ? followCell(row,point) : ""}
           ${mode==="range" ? metrics(row).map(([,value,note])=>cell(value,note)).join("") : `
           <td class="pct ${pctClass(point?.change)}">${pctText(point?.change)}</td>
           <td class="pct ${pctClass(latestRow?.return_pct)}">${pctText(latestRow?.return_pct)}</td>
@@ -284,7 +297,8 @@
         const dates = Object.keys(grouped).sort().reverse();
         const root = document.querySelector("#cohorts");
         const headers = mode==="range" ? ["最大涨幅","最大回撤","止损时涨跌","最新累计","止损 − 最新"] : ["日涨跌","累计涨跌",...checkpoints.map(day=>"D"+day)];
-        const columns = ["股票 / D0",...headers,"MA20 乖离率","止损信号"];
+        document.querySelector("#followRule").hidden = currentFilter!=="hit";
+        const columns = ["股票 / D0",...(currentFilter==="hit" ? ["跟踪建议"] : []),...headers,"MA20 乖离率","止损信号"];
         root.innerHTML = dates.map(date => {
           const rows = grouped[date];
           const valid = rows.map(lastPoint).filter(p=>p?.close);
