@@ -109,9 +109,10 @@ function position(point, values) {
 
 function evaluateExit(row, averages, mode="both") {
   if (!row.base || row.status === "base_price_mismatch") return {state:"review", label:"基准待核"};
-  if (!row.observations.length) return {state:"waiting", label:"等待 D1"};
+  const checks = row.observations.filter(point=>point.session>=2);
+  if (!checks.length) return {state:"waiting", label:"等待 D2"};
   let gap = false;
-  for (const point of row.observations) {
+  for (const point of checks) {
     const values = averages?.[point.date];
     if (!positive(point.close) || !Array.isArray(values)) {
       gap = true;

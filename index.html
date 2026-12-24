@@ -55,7 +55,7 @@
       <p><strong>区间表现：</strong>最大涨幅从 D0 起算，最大回撤从任一收盘高点算至其后的低点，均包含 D0。差值 = 触发日累计涨跌幅 − 最新累计涨跌幅，单位为百分点。缺少区间数据时不推算。</p>
       <p><strong>收盘低于 MA20：</strong>当日收盘价严格低于当日 20 日均线即触发。盘中跌破后收回、收盘等于均线都不算。</p>
       <p><strong>通道关闭：</strong>MA5 &gt; MA10 &gt; MA20 &gt; MA30 &gt; MA60 的排列被打破，任一相邻均线相等或逆序即关闭。仅间距缩小不算。</p>
-      <p>入选日 D0 为基准，D1 至 D20 逐日检查。任一条件满足即记一次，同日满足两项列出两个原因，反弹不撤销。此后继续跟踪原始表现，不模拟成交。</p>
+      <p>入选日 D0 为基准，D1 只记录行情，不检查止损。D2 至 D20 每日收盘检查止损。任一条件满足即记一次，同日满足两项列出两个原因，反弹不撤销。此后继续跟踪原始表现，不模拟成交。</p>
       <p>入选即视为通道已开启，不要求 D0 复算通过。均线用同一来源的后复权收盘价计算，折算到当日股价尺度，按未四舍五入的数值判断。缺少必要数据时标记待核。</p>
     </details>
 
@@ -91,7 +91,7 @@
   </main>
 
   <script src="snapshot.js"></script>
-  <script src="analytics.js"></script>
+  <script src="analytics.js?v=d2"></script>
   <script>
     (() => {
       const state = window.GOLDEN_CHANNEL_DATA || { signals: [], last_refresh: null };
@@ -156,9 +156,9 @@
           ? `${result.gap ? "已确认触发，首次日期待核" : "首次触发"} · D${point.session} · ${point.date}`
           : result.label;
         const explanation = result.reasons?.join("、") || ({
-          waiting:"入选日不判定，从下一交易日收盘开始检查。",
+          waiting:"D0 和 D1 不判定止损，从入选后第二个交易日（D2）收盘开始检查。",
           review:"基准价、收盘价或均线数据不全，暂不能排除触发。",
-          clear:`截至 D${point?.session}，收盘均不低于 MA20，五线保持严格多头排列。`
+          clear:`自 D2 至 D${point?.session}，收盘均不低于 MA20，五线保持严格多头排列。`
         })[result.state];
         const levels = Array.isArray(values) ? periods.map((period,index) =>
           `MA${period} ${positive(values[index]) ? values[index].toFixed(4) : "—"}`).join(" · ") : "";
@@ -230,7 +230,7 @@
         document.querySelector("#pendingCount").textContent = pending;
         document.querySelector("#dateCount").textContent = dates.size;
         const countExit = state => signals.filter(row => row.exit.state === state).length;
-        document.querySelector("#exitCounts").textContent = `已触发 ${countExit("hit")} · 未触发 ${countExit("clear")} · 等待 D1 ${countExit("waiting")} · 待核 ${countExit("review")}`;
+        document.querySelector("#exitCounts").textContent = `已触发 ${countExit("hit")} · 未触发 ${countExit("clear")} · 等待 D2 ${countExit("waiting")} · 待核 ${countExit("review")}`;
         document.querySelector("#updatedAt").textContent = [...dates].sort().at(-1) || "暂无记录";
       }
 

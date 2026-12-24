@@ -5,7 +5,7 @@ const eligible = records.filter(row => !GC.isPending(row) && row.observations.le
   const values = market.series[GC.keyOf(row)]?.ma?.[point.date];
   return values?.length === 5 && values.every(GC.positive);
 }));
-const waiting = records.filter(row => row.exit.state === "waiting").length;
+const waiting = records.filter(row => !row.observations.length && row.exit.state === "waiting").length;
 const entries = ["入选日收盘（观察基准）","回调至 MA5","回调至 MA10","回调至 MA20","乖离率 0%～3%","乖离率 3%～5%","乖离率 5%～8%","乖离率 8%～10%","乖离率 10%～15%","乖离率 15% 以上"];
 const parameters = [0,3,5,8,10,15,Infinity];
 const rules = ["不主动止盈","固定止盈","移动止盈","均线止盈"];
@@ -77,7 +77,7 @@ function hero(title,note,stats,withMode=false) {
   return `<div class="hero"><div class="row"><h1>${title}</h1>${select}</div><p>${note}</p><div class="stats">${stats.map(([key,value])=>`<div><span>${key}</span><strong>${value}</strong></div>`).join("")}</div></div>`;
 }
 
-const stopText = "入选即视为通道开启。从 D1 开始，收盘低于 MA20，或 MA5 ＞ MA10 ＞ MA20 ＞ MA30 ＞ MA60 不再成立，首次满足任一项即触发。仅间距缩小不触发。";
+const stopText = "入选即视为通道开启。D1 不检查止损。从 D2 收盘开始，收盘低于 MA20，或 MA5 ＞ MA10 ＞ MA20 ＞ MA30 ＞ MA60 不再成立，首次满足任一项即触发。仅间距缩小不触发。";
 const entryText = "回调暂按当日复权收盘低于前一日，且收盘价首次符合所选条件记录。均线附近暂取上下 1%，MA20 乖离率分组含下限、不含上限。止损当天及以后不再寻找买点。";
 const pendingText = `共 ${records.length} 条入选记录，${waiting} 条等待 D1，${records.length-eligible.length-waiting} 条数据待核。`;
 
@@ -93,8 +93,8 @@ function qualityPage(compact=false) {
   const individual = table(["股票 / 入选日","入选日 MA20 乖离率","止损前最高收盘涨幅","首次超过 5%","首次超过 10%","止损信号"],eligible.map(row=>{
     const before=row.observations.filter(point=>point.session<indexOfStop(row));
     const when=level=>before.find(point=>point.return_pct>level+1e-10)?.date||"—";
-    return [label(row),pct(row.initial.bias),before.length?pct(Math.max(0,...before.map(point=>point.return_pct))):"—",when(5),when(10),row.trigger?.date||"未触发"];
-  }))+'<p class="note">最高收盘涨幅包含入选日的 0%。D1 即止损时没有后续可观察日，显示横线。</p>';
+    return [label(row),pct(row.initial.bias),before.length?pct(Math.max(0,...before.map(point=>point.return_pct))):"—",when(5),when(10),row.trigger?.date||row.exit.label];
+  }))+'<p class="note">最高收盘涨幅包含入选日的 0%。D1 记录涨跌，止损从 D2 收盘开始检查。</p>';
   if (compact) {
     return `<article id="quality"><div class="row"><h2>选股质量</h2><small>首次止损前 · 两档可重叠</small></div>
       ${targets}
@@ -119,7 +119,7 @@ function entryPage() {
   });
   const headers=["回调条件","出现买点","先止损","未等到且未止损","买点后有行情","曾超 5%","曾超 10%","查看"];
   return hero("等回调，能等到多少次机会？",pendingText,[
-    ["已有后续行情",eligible.length],["D1 即止损",eligible.filter(row=>row.trigger?.session===1).length],["等待 D1",waiting],["回调条件",candidates.length]
+    ["已有后续行情",eligible.length],["D2 触发止损",eligible.filter(row=>row.trigger?.session===2).length],["等待 D1",waiting],["回调条件",candidates.length]
   ])+`<article><h2>按均线位置观察</h2><p class="note">${entryText}</p>${table(headers,candidates.slice(0,3))}</article>
   <article><h2>按回调日 MA20 乖离率观察</h2><p class="note">每种条件独立寻找首次机会，同一只股票可以出现在多行。涨幅从各自买点的收盘价算起，截止于止损前。</p>${table(headers,candidates.slice(3))}</article>`;
 }
@@ -219,7 +219,7 @@ function summaryPage() {
   const groups = entries.map((name,index)=>eligible.map(row=>trial(row,index)).filter(sample=>sample.track?.length>1));
   const reached = (samples,level)=>samples.filter(sample=>sample.track.some(point=>point.session<sample.stop && point.gain>level+1e-10)).length;
   const triggered = eligible.filter(row=>row.trigger).length;
-  const overview = hero("选股表现",`入选 ${records.length} 条，${waiting} 条等待首日行情。涨幅从入选日收盘算起，只看首次止损前。`,[
+  const overview = hero("选股表现",`入选 ${records.length} 条，${waiting} 条等待首日行情。涨幅从入选日收盘算起，只看首次止损前。止损从 D2 收盘开始检查。`,[
     ["已有后续行情",eligible.length],["曾涨超 5%",reached(groups[0],5)],["曾涨超 10%",reached(groups[0],10)],["已触发止损",triggered]
   ]);
   const names = ["入选日","MA5","MA10","MA20",...entries.slice(4).map(text=>text.replace("乖离率 ",""))];
