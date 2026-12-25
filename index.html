@@ -9,6 +9,7 @@
   <title>黄金通道 2.0 · 个股跟踪</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%2307111f'/%3E%3Cpath d='M12 42c8-1 9-17 18-17s10 15 22 5' fill='none' stroke='%23f7c553' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='30' cy='25' r='4' fill='%23ff5a64'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="tracking.css">
 </head>
 <body>
   <main class="shell">
@@ -17,50 +18,27 @@
       <div class="nav-links"><a href="index.html" aria-current="page">个股跟踪</a><a href="review.html">策略复盘</a></div>
       <span class="version">收盘跟踪</span>
     </nav>
-    <header>
-      <div>
-        <div class="eyebrow">GOLDEN CHANNEL &nbsp; / &nbsp; TRACKER</div>
-        <h1>个股跟踪</h1>
-        <p class="subtitle">从入选日到第 20 个交易日，跟踪价格变化与首次止损信号。</p>
-      </div>
-      <div class="freshness">
-        <strong id="updatedAt">—</strong>
-        <span>最新入选日期</span>
-      </div>
+    <header class="intro">
+      <h1>个股跟踪</h1>
+      <p class="subtitle">跟踪黄金通道入选股未来 20 个交易日的收盘表现。入选仅代表开始观察。</p>
+      <ol class="timeline">
+        <li><b>D0</b><div><strong>入选当天</strong><span>记下收盘价，作为涨跌基准</span></div></li>
+        <li><b>D1</b><div><strong>第 1 个交易日</strong><span>只记涨跌，不检查止损</span></div></li>
+        <li><b>D2+</b><div><strong>第 2 至 20 个交易日</strong><span>收盘检查止损，触发后仍记录行情</span></div></li>
+      </ol>
     </header>
-
-    <section class="market section-card" aria-label="收盘行情">
-      <div><strong id="quoteStatus" role="status">正在读取收盘行情</strong>
-        <p id="feedStatus" role="status">正在核对最新公开名单…</p></div>
-      <button id="refreshPrices" type="button" disabled>刷新行情</button>
-    </section>
-    <section class="today-panel section-card" aria-labelledby="todayTitle">
+    <section class="today-panel" aria-labelledby="todayTitle">
       <div class="section-title">
         <h2 id="todayTitle">最新入选</h2>
-        <span id="todayDate">—</span>
+        <span id="todayDate"></span>
+        <div class="sync"><span id="quoteStatus" role="status">正在读取行情</span>
+          <button id="refreshPrices" type="button" disabled>刷新行情</button></div>
       </div>
       <div id="todayStocks" class="today-grid"></div>
     </section>
 
-    <section class="summary" aria-label="跟踪概览">
-      <article class="metric primary"><span class="metric-label">跟踪中记录</span><strong class="metric-value" id="activeCount">—</strong><span class="metric-note">同股分批统计</span></article>
-      <article class="metric"><span class="metric-label">入选批次</span><strong class="metric-value" id="dateCount">—</strong><span class="metric-note">按入选日期分组</span></article>
-      <article class="metric"><span class="metric-label">已完成</span><strong class="metric-value" id="completedCount">—</strong><span class="metric-note">固定归档 D20</span></article>
-      <article class="metric"><span class="metric-label">待更新</span><strong class="metric-value" id="pendingCount">—</strong><span class="metric-note">缺价时不沿用旧价</span></article>
-    </section>
-
-    <details class="exit-rules section-card">
-      <summary>跟踪规则<span id="exitCounts"></span></summary>
-      <p><strong>MA20 乖离率：</strong>表格显示最新跟踪日的数值，展开可对比入选日。乖离率 =（收盘价 ÷ MA20 − 1）× 100%。低于 0% 标为低于均线，0% 至 8% 为距均线较近，超过 8% 至 15% 为偏离较大，超过 15% 为追高风险高。分档为试行标准。</p>
-      <p><strong>区间表现：</strong>最大涨幅从 D0 起算，最大回撤从任一收盘高点算至其后的低点，均包含 D0。差值 = 触发日累计涨跌幅 − 最新累计涨跌幅，单位为百分点。缺少区间数据时不推算。</p>
-      <p><strong>收盘低于 MA20：</strong>当日收盘价严格低于当日 20 日均线即触发。盘中跌破后收回、收盘等于均线都不算。</p>
-      <p><strong>通道关闭：</strong>MA5 &gt; MA10 &gt; MA20 &gt; MA30 &gt; MA60 的排列被打破，任一相邻均线相等或逆序即关闭。仅间距缩小不算。</p>
-      <p>入选日 D0 为基准，D1 只记录行情，不检查止损。D2 至 D20 每日收盘检查止损。任一条件满足即记一次，同日满足两项列出两个原因，反弹不撤销。此后继续跟踪原始表现，不模拟成交。</p>
-      <p>入选即视为通道已开启，不要求 D0 复算通过。均线用同一来源的后复权收盘价计算，折算到当日股价尺度，按未四舍五入的数值判断。缺少必要数据时标记待核。</p>
-    </details>
-
     <section class="list-tools">
-      <div class="toolbar-title"><h2>历史入选</h2>
+      <div class="toolbar-title"><div><h2>全部入选记录</h2><p id="summaryLine"></p></div>
         <div class="view-switch" aria-label="表格视图"><button data-mode="daily" aria-pressed="true">每日跟踪</button><button data-mode="range" aria-pressed="false">区间表现</button></div>
       </div>
       <div class="screening">
@@ -76,19 +54,21 @@
       </label>
       <div class="filters" role="group" aria-label="状态筛选">
         <button class="filter active" data-filter="all">全部</button>
-        <button class="filter" data-filter="active">跟踪中</button>
-        <button class="filter" data-filter="completed">已完成</button>
-        <button class="filter" data-filter="pending">待更新</button>
-        <button class="filter" data-filter="hit">已触发止损</button>
-        <button class="filter" data-filter="clear">未触发</button>
-        <button class="filter" data-filter="review">止损待核</button>
+        <button class="filter" data-filter="active">持续跟踪</button>
+        <button class="filter" data-filter="profit">获利了结</button>
+        <button class="filter" data-filter="loss">止损退出</button>
+        <button class="filter" data-filter="flat" hidden>保本退出</button>
+        <button class="filter" data-filter="completed" hidden>到期未触发</button>
+        <button class="filter" data-filter="pending" hidden>数据待核</button>
       </div>
     </section>
 
-    <p id="followRule" class="scope" hidden>跟踪建议只看最近跟踪日的短期均线。MA5 ＞ MA10 ＞ MA20 时继续跟踪，否则暂停跟踪。原止损信号保留，行情仍记录至 D20。</p>
+    <div class="reading"><span>点击股票展开详情。D3 表示入选后第 3 个交易日的累计涨跌，其余依此类推。</span><button id="audit" hidden></button></div>
+    <p id="followRule" class="scope" hidden>按首次触发退出条件时相对入选日的累计涨跌分类，跟踪建议看最近的短期走势。5 日均线 ＞ 10 日均线 ＞ 20 日均线时标为「继续跟踪」，否则标为「暂停跟踪」。两者都记录行情至第 20 个交易日。</p>
     <section id="cohorts" class="cohorts" aria-live="polite"></section>
     <div id="empty" class="empty">没有符合当前筛选条件的记录。</div>
-    <p class="notice">北京时间每天 15:30 更新、17:30 补查，实际发布时间以后台任务完成为准。收盘价为未复权价格。每条记录的累计涨跌幅均以同一行情源的入选日后复权收盘价为基准，D20 后停止更新。以上证指数交易日计数，缺价以 — 标示。仅供跟踪，不代表实际可成交收益或投资建议。</p>
+    <p id="feedStatus"></p>
+    <p class="notice">北京时间每天 15:30 更新、17:30 补查，实际发布时间以后台任务完成为准。退出分类按首次触发日相对入选日的累计涨跌计算，正值为获利了结，负值为止损退出，持平为保本退出。收盘价为未复权价格。每条记录的累计涨跌幅均以同一行情源的入选日后复权收盘价为基准，D20 后停止更新。以上证指数交易日计数，缺价以 — 标示。仅供跟踪，不代表实际可成交收益或投资建议。</p>
   </main>
 
   <script src="snapshot.js"></script>
@@ -130,22 +110,46 @@
         return [
           ["最大涨幅",colored(peak?.return_pct),dateLabel(peak)],
           ["最大回撤",colored(stats?.drawdown),duration],
-          ["止损时涨跌",colored(row.trigger?.return_pct),dateLabel(row.trigger)],
+          ["退出时涨跌",colored(row.trigger?.return_pct),dateLabel(row.trigger)],
           ["最新累计",colored(current?.return_pct),dateLabel(current)],
-          ["止损 − 最新",numberDelta(delta),delta == null ? "" : delta>0 ? "触发后回落" : delta<0 ? "触发后上涨" : "持平"]
+          ["退出 − 最新",numberDelta(delta),delta == null ? "" : delta>0 ? "触发后回落" : delta<0 ? "触发后上涨" : "持平"]
         ];
+      }
+
+      function missingReason(row) {
+        const dates = row.observations.filter(item=>item.return_pct==null).map(item=>item.date.slice(5));
+        const reason = dates.length ? dates.join("、")+" 缺少收盘行情" : "入选日收盘价待核对";
+        return reason+"，相关指标暂缺。这条记录仍保留在个股跟踪，暂不计入策略复盘。";
       }
 
       function overview(row) {
         const position = (title, item) => `<div><span>${title} · MA20 ${cash(item.ma20)}</span><b>${pctText(item.bias)}</b> ${badge(item)}</div>`;
+        const hasHistory = row.observations.length>0;
         return `<div class="overview">
-          <div class="levels">${position("入选日",row.initial)}${position("最新",row.latest)}</div>
-          <div class="metrics">${metrics(row).map(([name,value,note])=>`<div><span>${name}</span><b>${value}</b><small>${note}</small></div>`).join("")}</div>
+          <div class="levels">${position("入选日",row.initial)}${hasHistory?position("最新",row.latest):""}</div>
+          ${hasHistory ? `<div class="metrics">${metrics(row).map(([name,value,note])=>`<div><span>${name}</span><b>${value}</b><small>${note}</small></div>`).join("")}</div>` : ""}
+          ${isPending(row)?`<p class="missing">${missingReason(row)}</p>`:""}
           ${exitEvidence(row)}</div>`;
       }
 
+      const outcomeLabels = {
+        active:"持续跟踪", profit:"获利了结", loss:"止损退出", flat:"保本退出",
+        completed:"到期未触发", pending:"数据待核"
+      };
+      function outcome(row) {
+        if (row.exit.state === "hit") {
+          const gain = row.trigger?.return_pct;
+          if (!Number.isFinite(gain)) return "pending";
+          return gain > 0 ? "profit" : gain < 0 ? "loss" : "flat";
+        }
+        if (row.exit.state === "review") return "pending";
+        return row.status === "completed" ? "completed" : "active";
+      }
+      const needsAudit = row => isPending(row) || outcome(row) === "pending";
+      const showFollow = () => ["profit","loss","flat"].includes(currentFilter);
       function exitBadge(row) {
-        return `<span class="exit-badge ${row.exit.state}">${row.exit.label}</span>`;
+        const key = outcome(row);
+        return `<span class="exit-badge ${key}">${outcomeLabels[key]}</span>`;
       }
 
       function exitEvidence(row) {
@@ -155,7 +159,7 @@
         const values = entry?.ma?.[point?.date];
         const headline = result.point
           ? `${result.gap ? "已确认触发，首次日期待核" : "首次触发"} · D${point.session} · ${point.date}`
-          : result.label;
+          : outcomeLabels[outcome(row)];
         const explanation = result.reasons?.join("、") || ({
           waiting:"D0 和 D1 不判定止损，从入选后第二个交易日（D2）收盘开始检查。",
           review:"基准价、收盘价或均线数据不全，暂不能排除触发。",
@@ -164,7 +168,7 @@
         const levels = Array.isArray(values) ? periods.map((period,index) =>
           `MA${period} ${positive(values[index]) ? values[index].toFixed(4) : "—"}`).join(" · ") : "";
         const evidence = levels ? `<br>${escapeHtml(point.date)} 收盘 ${cash(point.close)} · ${levels}（${sources[entry.ma_source] || "日线"}）` : "";
-        return `<div class="exit-evidence"><strong>止损：${escapeHtml(headline)}</strong>${explanation}${evidence}</div>`;
+        return `<div class="exit-evidence"><strong>退出信号：${escapeHtml(headline)}</strong>${explanation}${evidence}</div>`;
       }
 
       function hydrate() {
@@ -176,9 +180,10 @@
       let publicRows = seedSignals;
       let busy=false, lastCheck=0;
       function summary(note) {
-        const missing = signals.filter(isPending).length;
+
         const stamp = market.updated_at.slice(5,16).replace("T"," ");
-        quoteStatus.textContent = "收盘日 " + market.as_of + " · " + (missing ? missing + " 条待核对" : signals.length + " 条已核对") + (note ? " · " + note : "");
+        const sameDay = signals.some(row=>row.signal_date===market.as_of) && signals.every(row=>row.signal_date<=market.as_of);
+        quoteStatus.textContent = [sameDay ? "" : "收盘日 " + market.as_of,note].filter(Boolean).join(" · ");
         document.querySelector("#feedStatus").textContent =
           "行情数据 · 保存于 " + stamp + " · " +
           [...new Set(Object.values(market.series).map(item=>sources[item.source]).filter(Boolean))].join("、");
@@ -203,47 +208,50 @@
         const latestDate = signals.map(row => row.signal_date).sort().at(-1) || null;
         const rows = latestDate ? signals.filter(row => row.signal_date === latestDate) : [];
         document.querySelector("#todayTitle").textContent = rows.length === 4 ? "最新入选" : latestDate ? `最新一期（${rows.length}只）` : "最新入选";
-        document.querySelector("#todayDate").textContent = latestDate || "暂无记录";
+        document.querySelector("#todayDate").textContent = latestDate ? latestDate+" · "+rows.length+" 只" : "暂无记录";
         document.querySelector("#todayStocks").innerHTML = rows.length ? rows.map(row => {
           const tracked = row.observations?.at(-1);
           const point = lastPoint(row);
           const change = point?.change;
+          const bias = row.latest.bias;
+          const relation = bias==null ? "20 日均线数据待核" : Math.abs(bias)<0.005 ? "接近 20 日均线" :
+            (bias>0?"高于":"低于")+" 20 日均线 <b>"+Math.abs(bias).toFixed(2)+"%</b>";
+          const status = row.exit.state==="waiting" ? (tracked?"第 1 日 · 暂不检查止损":"入选日 · 尚未检查止损") :
+            row.trigger ? "第 "+row.trigger.session+" 日 · "+outcomeLabels[outcome(row)] : outcomeLabels[outcome(row)];
           return `<article class="today-stock">
-            <div class="today-stock-head">
-              <div><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.symbol || "代码待补")}</small></div>
-              <div class="snapshot"><small>日涨跌</small><span class="snapshot-pct ${pctClass(change)}">${pctText(change)}</span></div>
-            </div>
-            <div class="market-price">${cash(point?.close)}<small>${point ? point.date.slice(5)+" 收盘" : "待更新"}</small></div>
-            <div class="position-line"><span>MA20 乖离率 <b>${pctText(row.latest.bias)}</b></span>${badge(row.latest)}</div>
-            ${tracked ? `<div class="today-stock-foot"><span>D${tracked.session} 累计涨跌</span>${colored(tracked.return_pct)}</div>` : ""}
-            <div class="today-stock-foot"><span>止损${row.exit.point ? ` · D${row.exit.point.session}` : ""}</span>${exitBadge(row)}</div>
+            <div class="today-stock-head"><div><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.symbol)}</small></div>${badge(row.latest)}</div>
+            <div class="quote-line"><b>${cash(point?.close)}</b><span class="pct ${pctClass(change)}">${pctText(change)}</span></div>
+            <div class="quote-label"><span>${point ? point.date.slice(5)+" 收盘价" : "收盘价待核"}</span><span>当日涨跌</span></div>
+            <div class="distance">${relation}</div>
+            ${tracked ? `<div class="today-stock-foot"><span>入选以来</span>${colored(tracked.return_pct)}</div>` : ""}
+            <button type="button" data-record="${escapeHtml(keyOf(row))}" aria-label="查看${escapeHtml(row.name)}跟踪详情"><span>${status}</span><b>详情 ›</b></button>
           </article>`;
         }).join("") : '<div class="today-empty">暂无入选记录</div>';
       }
 
       function updateSummary() {
-        const active = signals.filter(row => row.status !== "completed").length;
-        const completed = signals.length - active;
-        const pending = signals.filter(isPending).length;
-        const dates = new Set(signals.map(row => row.signal_date));
-        document.querySelector("#activeCount").textContent = active;
-        document.querySelector("#completedCount").textContent = completed;
-        document.querySelector("#pendingCount").textContent = pending;
-        document.querySelector("#dateCount").textContent = dates.size;
-        const countExit = state => signals.filter(row => row.exit.state === state).length;
-        document.querySelector("#exitCounts").textContent = `已触发 ${countExit("hit")} · 未触发 ${countExit("clear")} · 等待 D2 ${countExit("waiting")} · 待核 ${countExit("review")}`;
-        document.querySelector("#updatedAt").textContent = [...dates].sort().at(-1) || "暂无记录";
+        const dates = new Set(signals.map(row=>row.signal_date));
+        const counts = {};
+        for (const row of signals) {
+          const key = outcome(row);
+          counts[key] = (counts[key] || 0) + 1;
+        }
+        document.querySelector("#summaryLine").textContent = [
+          dates.size+" 个批次", signals.length+" 条记录",
+          ...Object.keys(outcomeLabels).filter(key=>counts[key]).map(key=>outcomeLabels[key]+" "+counts[key]+" 条")
+        ].join(" · ");
+        const pendingRows = signals.filter(needsAudit);
+        const audit = document.querySelector("#audit");
+        audit.hidden = !pendingRows.length;
+        audit.textContent = pendingRows.length+" 条数据待核，查看原因 ›";
       }
 
       function matches(row) {
         const textMatch = `${row.name} ${row.symbol}`.toLowerCase().includes(query);
         if (!textMatch) return false;
         if (risk.value && row.initial.state !== risk.value) return false;
-        if (currentFilter === "completed") return row.status === "completed";
-        if (currentFilter === "active") return row.status !== "completed";
-        if (currentFilter === "pending") return isPending(row);
-        if (["hit","review","clear"].includes(currentFilter)) return row.exit.state === currentFilter;
-        return true;
+        if (currentFilter === "pending") return needsAudit(row);
+        return currentFilter === "all" || outcome(row) === currentFilter;
       }
 
       function detailHtml(row) {
@@ -253,17 +261,23 @@
         if(isPending(row) && !row.observations.length) return baseline + '<div class="history-item">入选日行情待核对，暂不计算收益。</div>';
         return baseline + row.observations.map(item => {
           const triggered = item === row.exit.point;
-          return `<div class="history-item${triggered ? " trigger" : ""}"><span>D${item.session} · ${escapeHtml(item.date)}</span><b>${cash(item.close)}</b><strong class="${pctClass(item.return_pct)}">累计 ${pctText(item.return_pct)}</strong>${triggered ? "<b>触发止损</b>" : ""}</div>`;
+          return `<div class="history-item${triggered ? " trigger" : ""}"><span>D${item.session} · ${escapeHtml(item.date)}</span><b>${cash(item.close)}</b><strong class="${pctClass(item.return_pct)}">累计 ${pctText(item.return_pct)}</strong>${triggered ? "<b>"+outcomeLabels[outcome(row)]+"</b>" : ""}</div>`;
         }).join("");
       }
 
-      function followCell(row, point) {
+      function followState(row, point) {
         const values = market.series[keyOf(row)]?.ma?.[point?.date];
         const [ma5,ma10,ma20] = values || [];
         if (!positive(point?.close) || ![ma5,ma10,ma20].every(positive)) {
-          return cell('<span class="exit-badge review">数据待核</span>',"缺少行情或均线");
+          return {keep:false,missing:true,reason:"缺少行情或均线"};
         }
         const reason = ma5<=ma10 ? "MA5 ≤ MA10" : ma10<=ma20 ? "MA10 ≤ MA20" : "";
+        return {keep:!reason,reason};
+      }
+
+      function followCell(row,point) {
+        const {reason,missing} = followState(row,point);
+        if(missing) return cell('<span class="exit-badge review">数据待核</span>',reason);
         const suggestion = reason ? '<span class="exit-badge">暂停跟踪</span>' : '<span class="tag near">继续跟踪</span>';
         return cell(suggestion,reason || "MA5 ＞ MA10 ＞ MA20");
       }
@@ -276,8 +290,8 @@
         const triggerDate = hit ? `<span class="exit-date">D${hit.session} · ${hit.date.slice(5)}${row.exit.gap ? "（待核首次）" : ""}</span>` : "";
         const cells = checkpoints.map(day => `<td class="pct ${pctClass(checkpoint(row, day))}">${pctText(checkpoint(row, day))}</td>`).join("");
         return `<tr class="signal-row" tabindex="0" role="button" aria-expanded="${open}" data-key="${escapeHtml(keyOf(row))}" data-detail="detail-${index}">
-          <td><div class="stock"><span class="ticker-mark"></span><div><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.symbol || "代码待补")} · D0 ¥${escapeHtml(row.screenshot_close)}</small></div></div></td>
-          ${currentFilter==="hit" ? followCell(row,point) : ""}
+          <td><div class="stock"><span class="ticker-mark"></span><div><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.symbol || "代码待补")} · ¥${escapeHtml(row.screenshot_close)}</small></div></div></td>
+          ${showFollow() ? followCell(row,point) : ""}
           ${mode==="range" ? metrics(row).map(([,value,note])=>cell(value,note)).join("") : `
           <td class="pct ${pctClass(point?.change)}">${pctText(point?.change)}</td>
           <td class="pct ${pctClass(latestRow?.return_pct)}">${pctText(latestRow?.return_pct)}</td>
@@ -289,6 +303,12 @@
 
       function render() {
         const filtered = signals.filter(matches);
+        document.querySelectorAll(".filter").forEach(button=>{
+          const key = button.dataset.filter;
+          button.setAttribute("aria-pressed",key===currentFilter);
+          if (key==="pending") button.hidden = currentFilter!=="pending";
+          if (key==="flat" || key==="completed") button.hidden = key!==currentFilter && !signals.some(row=>outcome(row)===key);
+        });
         document.querySelector("#filteredCount").textContent = filtered.length + " / " + signals.length + " 条";
         const grouped = filtered.reduce((result, row) => {
           (result[row.signal_date] ||= []).push(row);
@@ -296,9 +316,9 @@
         }, {});
         const dates = Object.keys(grouped).sort().reverse();
         const root = document.querySelector("#cohorts");
-        const headers = mode==="range" ? ["最大涨幅","最大回撤","止损时涨跌","最新累计","止损 − 最新"] : ["日涨跌","累计涨跌",...checkpoints.map(day=>"D"+day)];
-        document.querySelector("#followRule").hidden = currentFilter!=="hit";
-        const columns = ["股票 / D0",...(currentFilter==="hit" ? ["跟踪建议"] : []),...headers,"MA20 乖离率","止损信号"];
+        const headers = mode==="range" ? ["最大涨幅","最大回撤","退出时涨跌","最新累计","退出 − 最新"] : ["日涨跌","累计涨跌",...checkpoints.map(day=>"D"+day)];
+        document.querySelector("#followRule").hidden = !showFollow();
+        const columns = ["股票 / 入选价",...(showFollow() ? ["跟踪建议"] : []),...headers,"MA20 乖离率","退出信号"];
         root.innerHTML = dates.map(date => {
           const rows = grouped[date];
           const valid = rows.map(lastPoint).filter(p=>p?.close);
@@ -335,6 +355,22 @@
         currentFilter = button.dataset.filter;
         render();
       }));
+      document.querySelector("#todayStocks").addEventListener("click",event=>{
+        const button = event.target.closest("[data-record]");
+        if(!button) return;
+        const key = button.dataset.record;
+        expanded.add(key);
+        document.querySelector("#reset").click();
+        const row = [...document.querySelectorAll(".signal-row")].find(item=>item.dataset.key===key);
+        row?.focus({preventScroll:true});
+        row?.scrollIntoView({block:"start"});
+      });
+      document.querySelector("#audit").addEventListener("click",()=>{
+        signals.filter(needsAudit).forEach(row=>expanded.add(keyOf(row)));
+        document.querySelector("#reset").click();
+        document.querySelector('[data-filter="pending"]').click();
+        document.querySelector(".cohort")?.scrollIntoView({block:"start"});
+      });
       hydrate();
       refreshButton.addEventListener("click", refreshMarket);
       if (offline) { refreshButton.hidden=true; summary("离线数据"); } else void refreshMarket();
