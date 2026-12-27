@@ -488,6 +488,46 @@
       "status": "tracking",
       "observations": [],
       "quality_flags": []
+    },
+    {
+      "symbol": "002969.SZ",
+      "name": "嘉美包装",
+      "screenshot_close": "11.15",
+      "screenshot_daily_pct": "6.29",
+      "signal_date": "2026-12-25",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "600234.SH",
+      "name": "科新发展",
+      "screenshot_close": "16.10",
+      "screenshot_daily_pct": "-10.01",
+      "signal_date": "2026-12-25",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "002245.SZ",
+      "name": "蔚蓝锂芯",
+      "screenshot_close": "10.90",
+      "screenshot_daily_pct": "0.74",
+      "signal_date": "2026-12-25",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "603713.SH",
+      "name": "密尔克卫",
+      "screenshot_close": "72.94",
+      "screenshot_daily_pct": "1.02",
+      "signal_date": "2026-12-25",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
     }
   ]
 }
