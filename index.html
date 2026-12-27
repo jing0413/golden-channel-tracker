@@ -15,7 +15,7 @@
   <main class="shell">
     <nav class="top-nav" aria-label="主导航">
       <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#142f51"/><path d="M6 21l8-9 6 4 10-10M6 29l8-9 6 4 10-10" fill="none" stroke="#f3bf51" stroke-width="2.6" stroke-linejoin="round"/></svg>黄金通道<span>2.0</span></div>
-      <div class="nav-links"><a href="index.html" aria-current="page">个股跟踪</a><a href="review.html">策略复盘</a></div>
+      <div class="nav-links"><a href="index.html" aria-current="page">个股跟踪</a></div>
       <span class="version">收盘跟踪</span>
     </nav>
     <header class="intro">
@@ -119,7 +119,7 @@
       function missingReason(row) {
         const dates = row.observations.filter(item=>item.return_pct==null).map(item=>item.date.slice(5));
         const reason = dates.length ? dates.join("、")+" 缺少收盘行情" : "入选日收盘价待核对";
-        return reason+"，相关指标暂缺。这条记录仍保留在个股跟踪，暂不计入策略复盘。";
+        return reason+"，相关指标暂缺。这条记录仍保留在个股跟踪。";
       }
 
       function overview(row) {
