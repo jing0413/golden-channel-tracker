@@ -528,6 +528,46 @@
       "status": "tracking",
       "observations": [],
       "quality_flags": []
+    },
+    {
+      "symbol": "002086.SZ",
+      "name": "东方海洋",
+      "screenshot_close": "6.35",
+      "screenshot_daily_pct": "-10.06",
+      "signal_date": "2026-12-28",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "002702.SZ",
+      "name": "海欣食品",
+      "screenshot_close": "5.02",
+      "screenshot_daily_pct": "-2.90",
+      "signal_date": "2026-12-28",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "000908.SZ",
+      "name": "石药景峰",
+      "screenshot_close": "5.19",
+      "screenshot_daily_pct": "9.96",
+      "signal_date": "2026-12-28",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "600356.SH",
+      "name": "恒丰纸业",
+      "screenshot_close": "11.50",
+      "screenshot_daily_pct": "-2.79",
+      "signal_date": "2026-12-28",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
     }
   ]
 }
