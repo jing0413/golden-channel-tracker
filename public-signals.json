@@ -568,6 +568,46 @@
       "status": "tracking",
       "observations": [],
       "quality_flags": []
+    },
+    {
+      "symbol": "603113.SH",
+      "name": "金能科技",
+      "screenshot_close": "4.24",
+      "screenshot_daily_pct": "0.95",
+      "signal_date": "2026-12-29",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "002058.SZ",
+      "name": "紫竹高科",
+      "screenshot_close": "22.49",
+      "screenshot_daily_pct": "-3.89",
+      "signal_date": "2026-12-29",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "600506.SH",
+      "name": "统一股份",
+      "screenshot_close": "15.99",
+      "screenshot_daily_pct": "6.25",
+      "signal_date": "2026-12-29",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "603233.SH",
+      "name": "大参林",
+      "screenshot_close": "23.80",
+      "screenshot_daily_pct": "-0.75",
+      "signal_date": "2026-12-29",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
     }
   ]
 }
