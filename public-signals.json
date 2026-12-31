@@ -648,6 +648,46 @@
       "status": "tracking",
       "observations": [],
       "quality_flags": []
+    },
+    {
+      "symbol": "600714.SH",
+      "name": "金瑞矿业",
+      "screenshot_close": "12.06",
+      "screenshot_daily_pct": "-0.25",
+      "signal_date": "2026-12-31",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "000498.SZ",
+      "name": "山东路桥",
+      "screenshot_close": "6.26",
+      "screenshot_daily_pct": "2.79",
+      "signal_date": "2026-12-31",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "002709.SZ",
+      "name": "天赐材料",
+      "screenshot_close": "25.34",
+      "screenshot_daily_pct": "-1.09",
+      "signal_date": "2026-12-31",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "001221.SZ",
+      "name": "悍高集团",
+      "screenshot_close": "43.78",
+      "screenshot_daily_pct": "0.44",
+      "signal_date": "2026-12-31",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
     }
   ]
 }
