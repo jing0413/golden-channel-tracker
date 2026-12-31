@@ -608,6 +608,46 @@
       "status": "tracking",
       "observations": [],
       "quality_flags": []
+    },
+    {
+      "symbol": "001326.SZ",
+      "name": "联域股份",
+      "screenshot_close": "61.92",
+      "screenshot_daily_pct": "-5.38",
+      "signal_date": "2026-12-30",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "000695.SZ",
+      "name": "滨海能源",
+      "screenshot_close": "11.40",
+      "screenshot_daily_pct": "10.04",
+      "signal_date": "2026-12-30",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "603026.SH",
+      "name": "石大胜华",
+      "screenshot_close": "48.35",
+      "screenshot_daily_pct": "10.01",
+      "signal_date": "2026-12-30",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
+    },
+    {
+      "symbol": "600873.SH",
+      "name": "梅花生物",
+      "screenshot_close": "6.95",
+      "screenshot_daily_pct": "0.43",
+      "signal_date": "2026-12-30",
+      "status": "tracking",
+      "observations": [],
+      "quality_flags": []
     }
   ]
 }
